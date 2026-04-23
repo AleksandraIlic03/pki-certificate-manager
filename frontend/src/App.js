@@ -1,15 +1,20 @@
-import { useEffect, useState } from "react";
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import RegisterForm from './RegisterForm';
+import Home from './pages/Home';
+import ActivationSuccess from './pages/ActivationSuccess';
+import Activate from './pages/Activate';
 
 function App() {
-  const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    fetch("http://localhost:8083/api/hello")
-      .then(res => res.text())
-      .then(data => setMessage(data));
-  }, []);
-
-  return <h1>{message}</h1>;
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/register" element={<RegisterForm />} />
+        <Route path="/activate" element={<Activate />} />
+        <Route path="/activation-success" element={<ActivationSuccess />} />
+      </Routes>
+    </Router>
+  );
 }
 
 export default App;

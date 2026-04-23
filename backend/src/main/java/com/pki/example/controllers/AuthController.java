@@ -2,16 +2,18 @@ package com.pki.example.controllers;
 
 import com.pki.example.dto.RegisterRequest;
 import com.pki.example.service.AuthService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 
+import java.net.URI;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-public class AuthConroller {
+public class AuthController {
 
     private final AuthService authService;
 
@@ -29,9 +31,8 @@ public class AuthConroller {
     // Aktivira nalog ako je token validan, neiskorišćen i nije istekao.
     @GetMapping("/activate")
     public ResponseEntity<Map<String, String>> activate(@RequestParam String token) {
-        authService.activateAccount(token);
-        return ResponseEntity.ok(Map.of(
-                "message", "Nalog je uspešno aktiviran. Možete se prijaviti."
-        ));
+        String decodedToken = java.net.URLDecoder.decode(token, java.nio.charset.StandardCharsets.UTF_8);
+        authService.activateAccount(decodedToken);
+        return ResponseEntity.ok(Map.of("message", "Nalog je uspešno aktiviran."));
     }
 }

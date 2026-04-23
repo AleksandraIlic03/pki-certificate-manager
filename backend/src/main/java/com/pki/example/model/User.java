@@ -35,12 +35,15 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private Role role = Role.USER;
 
-    // dok se nalog ne aktivira, ne moze se koristiti
     @Column(nullable = false)
+    @Builder.Default
     private boolean active = false;
 
+    @Column(nullable = false, updatable = false)
+    @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 
     // Getters and Setters

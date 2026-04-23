@@ -53,7 +53,7 @@ public class AuthService {
         String tokenHash = tokenService.hashToken(rawToken);
 
         ActivationToken activationToken = ActivationToken.builder()
-                .token(tokenHash)
+                .tokenHash(tokenHash)
                 .user(user)
                 .expiresAt(LocalDateTime.now().plusHours(tokenExpiryHours))
                 .used(false)
@@ -71,7 +71,7 @@ public class AuthService {
         // hashujemo token koji je korisnik poslao da bismo mogli da ga uporedimo sa hashom u bazi
         String tokenHash = tokenService.hashToken(rawToken);
 
-        ActivationToken token = tokenRepository.findByToken(tokenHash)
+        ActivationToken token = tokenRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new IllegalArgumentException("Nevažeći aktivacioni link."));
 
         // proveri da li jos vazi

@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public interface ActivationTokenRepository extends JpaRepository<ActivationToken, Long> {
 
-        Optional<ActivationToken> findByToken(String token);
+        Optional<ActivationToken> findByTokenHash(String tokenHash);
 
         // obrisi sve token-e koji su istekli
         @Modifying
