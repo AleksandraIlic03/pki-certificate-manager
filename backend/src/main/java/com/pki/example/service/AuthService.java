@@ -1,5 +1,7 @@
 package com.pki.example.service;
 
+import com.pki.example.dto.LoginRequest;
+import com.pki.example.dto.LoginResponse;
 import com.pki.example.dto.RegisterRequest;
 import com.pki.example.model.ActivationToken;
 import com.pki.example.model.User;
@@ -22,6 +24,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final EmailService emailService;
+    private final JwtService jwtService;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
@@ -30,7 +33,7 @@ public class AuthService {
     public void register(RegisterRequest request) {
         // proveravamo da li email vec postoji
         if (userRepository.existsByEmail(request.getEmail().toLowerCase())) {
-            throw new IllegalArgumentException("Email je već registrovan.");
+            throw new IllegalArgumentException("Email is already used.");
         }
 
         // hashujemo lozinku pre cuvanja
@@ -72,16 +75,16 @@ public class AuthService {
         String tokenHash = tokenService.hashToken(rawToken);
 
         ActivationToken token = tokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new IllegalArgumentException("Nevažeći aktivacioni link."));
+                .orElseThrow(() -> new IllegalArgumentException("No valid activation token found."));
 
         // proveri da li jos vazi
         if (token.isExpired()) {
-            throw new IllegalArgumentException("Aktivacioni link je istekao.");
+            throw new IllegalArgumentException("Activation token has expired. Please register again.");
         }
 
         // proveri da li je vec iskorišćen
         if (token.isUsed()) {
-            throw new IllegalArgumentException("Aktivacioni link je već iskorišćen.");
+            throw new IllegalArgumentException("Activation token has already been used.");
         }
 
         // token je sada iskorišćen
@@ -92,6 +95,28 @@ public class AuthService {
         User user = token.getUser();
         user.setActive(true);
         userRepository.save(user);
+    }
+
+    @Transactional
+    public LoginResponse login(LoginRequest request) {
+        // Pronađi korisnika po emailu
+        User user = userRepository.findByEmail(request.getEmail().toLowerCase().strip())
+                .orElseThrow(() -> new IllegalArgumentException("No valid email or password."));
+
+        // Proveri da li je nalog aktiviran
+        if (!user.isActive()) {
+            throw new IllegalArgumentException("Account is not activated. Please check your email for the activation link.");
+        }
+
+        // Proveri lozinku
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("No valid email or password.");
+        }
+
+        // Generiši JWT token
+        String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
+
+        return new LoginResponse(token, user.getEmail(), user.getRole().name());
     }
 
 }
