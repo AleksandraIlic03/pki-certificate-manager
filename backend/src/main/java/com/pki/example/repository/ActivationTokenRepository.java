@@ -6,10 +6,11 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 public interface ActivationTokenRepository extends JpaRepository<ActivationToken, Long> {
 
-        ActivationToken findByToken(String token);
+        Optional<ActivationToken> findByToken(String token);
 
         // obrisi sve token-e koji su istekli
         @Modifying
