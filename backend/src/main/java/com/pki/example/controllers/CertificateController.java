@@ -1,0 +1,47 @@
+package com.pki.example.controllers;
+
+import com.pki.example.certificates.CertificateExample;
+import com.pki.example.data.Certificate;
+import com.pki.example.model.CertificateRecord;
+import com.pki.example.model.CertificateType;
+import com.pki.example.model.User;
+import com.pki.example.repository.UserRepository;
+import com.pki.example.service.KeyStoreService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/certificates")
+@RequiredArgsConstructor
+public class CertificateController {
+
+    private final CertificateExample certificateExample;
+    private final KeyStoreService keyStoreService;
+    private final UserRepository userRepository;
+
+    @PostMapping("/root")
+    public ResponseEntity<Map<String, Object>> createRootCertificate(Authentication authentication) {
+        try {
+            User admin = userRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+            Certificate rootCert = certificateExample.getRootCertificate();
+
+            CertificateRecord record = keyStoreService.storeCACertificate(
+                    rootCert, admin, CertificateType.ROOT, null);
+
+            return ResponseEntity.ok(Map.of(
+                    "message", "Root certificate created and stored successfully",
+                    "serialNumber", record.getSerialNumber(),
+                    "commonName", record.getCommonName(),
+                    "keystorePath", record.getKeystorePath()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+}
