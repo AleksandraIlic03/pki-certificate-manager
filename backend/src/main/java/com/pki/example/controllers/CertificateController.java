@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.pki.example.model.CertificateType;
+import com.pki.example.repository.CertificateRecordRepository;
 
 import java.util.Map;
 
@@ -22,7 +24,7 @@ public class CertificateController {
     private final CertificateExample certificateExample;
     private final KeyStoreService keyStoreService;
     private final UserRepository userRepository;
-
+    private final CertificateRecordRepository certificateRecordRepository;
     @PostMapping("/root")
     public ResponseEntity<Map<String, Object>> createRootCertificate(Authentication authentication) {
         try {
@@ -39,6 +41,28 @@ public class CertificateController {
                     "serialNumber", record.getSerialNumber(),
                     "commonName", record.getCommonName(),
                     "keystorePath", record.getKeystorePath()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/root")
+    public ResponseEntity<?> getRootCertificate(Authentication authentication) {
+        try {
+            var roots = certificateRecordRepository.findByCertificateType(CertificateType.ROOT);
+            if (roots.isEmpty()) {
+                return ResponseEntity.ok(Map.of("exists", false));
+            }
+            CertificateRecord record = roots.get(0);
+            return ResponseEntity.ok(Map.of(
+                    "exists", true,
+                    "serialNumber", record.getSerialNumber(),
+                    "commonName", record.getCommonName(),
+                    "keystorePath", record.getKeystorePath(),
+                    "validFrom", record.getValidFrom().toString(),
+                    "validTo", record.getValidTo().toString(),
+                    "revoked", record.isRevoked()
             ));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
