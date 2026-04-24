@@ -4,13 +4,16 @@ import { useNavigate } from 'react-router-dom';
 export default function LoginSuccess() {
   const navigate = useNavigate();
   const userEmail = localStorage.getItem('userEmail');
+  const userRole = localStorage.getItem('userRole');
 
   useEffect(() => {
-    // Ako nema tokena, preusmeri na login
     if (!localStorage.getItem('authToken')) {
-      navigate('/login');
+      navigate('/');
     }
-  }, [navigate]);
+    if (userRole === 'ADMIN') {
+      navigate('/admin');
+    }
+  }, [navigate, userRole]);
 
   return (
     <div>

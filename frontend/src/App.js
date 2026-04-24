@@ -5,6 +5,7 @@ import ActivationSuccess from './pages/ActivationSuccess';
 import LoginSuccess from './pages/LoginSuccess';
 import Activate from './pages/Activate';
 import LoginRegister from './pages/LoginRegister/LoginRegister';
+import AdminDashboard from './pages/AdminDashboard';
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/login-success" element={<LoginSuccess />} />
         <Route path="/activate" element={<Activate />} />
         <Route path="/activation-success" element={<ActivationSuccess />} />
+        <Route path="/admin" element={<AdminDashboard />} />
       </Routes>
     </Router>
   );
