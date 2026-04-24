@@ -1,5 +1,7 @@
 package com.pki.example.controllers;
 
+import com.pki.example.dto.LoginRequest;
+import com.pki.example.dto.LoginResponse;
 import com.pki.example.dto.RegisterRequest;
 import com.pki.example.service.AuthService;
 import org.springframework.http.HttpStatus;
@@ -7,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
 
+import javax.validation.Valid;
 import java.net.URI;
 import java.util.Map;
 
@@ -34,5 +37,11 @@ public class AuthController {
         String decodedToken = java.net.URLDecoder.decode(token, java.nio.charset.StandardCharsets.UTF_8);
         authService.activateAccount(decodedToken);
         return ResponseEntity.ok(Map.of("message", "Nalog je uspešno aktiviran."));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        LoginResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
     }
 }

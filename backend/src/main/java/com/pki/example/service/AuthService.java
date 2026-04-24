@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import javax.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 @Service
@@ -25,6 +25,7 @@ public class AuthService {
     private final TokenService tokenService;
     private final EmailService emailService;
     private final JwtService jwtService;
+    private final CaptchaService captchaService;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
@@ -97,8 +98,13 @@ public class AuthService {
         userRepository.save(user);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
+
+        if (!captchaService.verify(request.getCaptchaToken())) {
+            throw new IllegalArgumentException("CAPTCHA verifikacija nije uspela.");
+        }
+
         // Pronađi korisnika po emailu
         User user = userRepository.findByEmail(request.getEmail().toLowerCase().strip())
                 .orElseThrow(() -> new IllegalArgumentException("No valid email or password."));
