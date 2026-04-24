@@ -30,29 +30,28 @@ public class SecurityConfig {
 
     private final JwtService jwtService;
 
-    // definise kako se hashuju lozinke
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
     }
 
-    // definise pravila pristupa određenim endpointima
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable()) // koristimo JWT, pa nam CSRF nije potreban
+                .cors()
+                .and()
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 new AntPathRequestMatcher("/api/auth/register"),
                                 new AntPathRequestMatcher("/api/auth/activate"),
                                 new AntPathRequestMatcher("/api/auth/login")
-                        ).permitAll() // dozvoljavamo pristup endpointima za registraciju i aktivaciju bez autentifikacije
-                        .anyRequest().authenticated() // svi ostali endpointi zahtevaju autentifikaciju
+                        ).permitAll()
+                        .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter(), UsernamePasswordAuthenticationFilter.class);
 
-
-        return http.build(); // vraća konfiguraciju sigurnosnog filtera
+        return http.build();
     }
 
     @Bean

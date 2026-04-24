@@ -36,4 +36,4 @@ build/
 *.cer
 
 application.properties
-
+keystores/
