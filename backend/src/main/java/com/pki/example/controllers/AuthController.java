@@ -26,7 +26,7 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> register(@RequestBody RegisterRequest request) {
         authService.register(request);
         return ResponseEntity.ok(Map.of(
-                "message", "Registracija uspešna. Proverite email za aktivacioni link."
+                "message", "Check your email to activate your account."
         ));
     }
 
@@ -36,7 +36,7 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> activate(@RequestParam String token) {
         String decodedToken = java.net.URLDecoder.decode(token, java.nio.charset.StandardCharsets.UTF_8);
         authService.activateAccount(decodedToken);
-        return ResponseEntity.ok(Map.of("message", "Nalog je uspešno aktiviran."));
+        return ResponseEntity.ok(Map.of("message", "Account is successfully activate."));
     }
 
     @PostMapping("/login")

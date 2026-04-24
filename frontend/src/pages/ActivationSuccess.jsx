@@ -1,9 +1,9 @@
 export default function ActivationSuccess() {
   return (
     <div>
-      <h1>Aktivacija uspešna!</h1>
-      <p>Vaš nalog je aktiviran. Možete se sada prijaviti.</p>
-      <a href="/">Nazad na početnu stranicu</a>
+      <h1>Activation Successful!</h1>
+      <p>Your account has been activated. You can now log in.</p>
+      <a href="/">Back to Home Page</a>
     </div>
   );
 }

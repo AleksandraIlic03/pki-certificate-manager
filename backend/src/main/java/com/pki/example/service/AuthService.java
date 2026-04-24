@@ -102,7 +102,7 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
 
         if (!captchaService.verify(request.getCaptchaToken())) {
-            throw new IllegalArgumentException("CAPTCHA verifikacija nije uspela.");
+           throw new IllegalArgumentException("CAPTCHA verifikacija nije uspela.");
         }
 
         // Pronađi korisnika po emailu

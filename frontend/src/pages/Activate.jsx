@@ -11,7 +11,7 @@ export default function Activate() {
 
     if (!token) {
       setStatus('error');
-      setMessage('Token nije pronađen');
+      setMessage('Token not found');
       return;
     }
 
@@ -26,15 +26,15 @@ export default function Activate() {
 
         if (response.ok) {
           setStatus('success');
-          setMessage('Nalog je aktiviran uspešno!');
+          setMessage('Account activated successfully!');
         } else {
           setStatus('error');
           const data = await response.json();
-          setMessage(data.message || 'Greška pri aktivaciji naloga');
+          setMessage(data.message || 'Error during account activation');
         }
       } catch (error) {
         setStatus('error');
-        setMessage('Greška pri komunikaciji sa serverom: ' + error.message);
+        setMessage('Error communicating with the server: ' + error.message);
       }
     };
 
@@ -52,20 +52,20 @@ export default function Activate() {
 
       {status === 'success' && (
         <div>
-          <h2>Aktivacija uspešna!</h2>
+          <h2>Activation Successful!</h2>
           <p>{message}</p>
           <p>
-            <Link to="/login">Idite na prijavu</Link>
+            <Link to="/">Go to Login</Link>
           </p>
         </div>
       )}
 
       {status === 'error' && (
         <div>
-          <h2>Greška pri aktivaciji</h2>
+          <h2>Error</h2>
           <p>{message}</p>
           <p>
-            <Link to="/">Nazad na početnu stranicu</Link>
+            <Link to="/">Back to Home Page</Link>
           </p>
         </div>
       )}
