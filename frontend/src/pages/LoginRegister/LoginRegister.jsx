@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReCAPTCHA from 'react-google-recaptcha';
 import './LoginRegister.css';
 import { FaUser, FaLock, FaEnvelope, FaBuilding } from "react-icons/fa";
+import PasswordStrengthIndicator from '../../components/PasswordStrengthIndicator';
 
 const LoginRegister = () => {
     const navigate = useNavigate();
@@ -18,6 +19,9 @@ const LoginRegister = () => {
     const [loginLoading, setLoginLoading] = useState(false);
     const [loginCaptchaToken, setLoginCaptchaToken] = useState(null);
 
+    // CAPTCHA ref
+    const captchaRef = useRef(null);
+
     // Register state
     const [registerData, setRegisterData] = useState({
         firstName: '',
@@ -30,6 +34,20 @@ const LoginRegister = () => {
     const [registerErrors, setRegisterErrors] = useState({});
     const [registerMessage, setRegisterMessage] = useState('');
     const [registerLoading, setRegisterLoading] = useState(false);
+
+    useEffect(() => {
+        if (loginMessage) {
+            const timer = setTimeout(() => setLoginMessage(''), 4000);
+            return () => clearTimeout(timer);
+        }
+    }, [loginMessage]);
+
+    useEffect(() => {
+        if (registerMessage) {
+            const timer = setTimeout(() => setRegisterMessage(''), 4000);
+            return () => clearTimeout(timer);
+        }
+    }, [registerMessage]);
 
     // Toggle between login and register
     const registerLink = () => {
@@ -159,9 +177,19 @@ const LoginRegister = () => {
             } else {
                 console.error('Login error:', data);
                 setLoginMessage(data.message || data.error || 'Error during login. Please try again.');
+                // Reset CAPTCHA on error
+                if (captchaRef.current) {
+                    captchaRef.current.reset();
+                }
+                setLoginCaptchaToken(null);
             }
         } catch (error) {
             setLoginMessage('Error communicating with the server: ' + error.message);
+            // Reset CAPTCHA on error
+            if (captchaRef.current) {
+                captchaRef.current.reset();
+            }
+            setLoginCaptchaToken(null);
         } finally {
             setLoginLoading(false);
         }
@@ -199,7 +227,7 @@ const LoginRegister = () => {
             const data = await response.json();
 
             if (response.ok) {
-                setRegisterMessage(data.error || 'Registration successful!');
+                setRegisterMessage(data.error || 'Registration successful! Please check your email to activate your account.');
                 setRegisterData({
                     firstName: '',
                     lastName: '',
@@ -219,8 +247,12 @@ const LoginRegister = () => {
     };
 
     return (
-        <div className={`wrapper ${action}`}>
-            <div className='form-box login'>
+        <>
+            {loginMessage && <p className={`message ${loginMessage.includes('Error') ? 'error' : 'success'}`}>{loginMessage}</p>}
+            {registerMessage && <p className={`message ${registerMessage.includes('Greška') ? 'error' : 'success'}`}>{registerMessage}</p>}
+            
+            <div className={`wrapper ${action}`}>
+                <div className='form-box login'>
                 <form onSubmit={handleLoginSubmit}>
                     <h1>Login</h1>
                     
@@ -252,6 +284,7 @@ const LoginRegister = () => {
 
                     <div className='captcha-box'>
                         <ReCAPTCHA
+                            ref={captchaRef}
                             sitekey={process.env.REACT_APP_RECAPTCHA_SITE_KEY}
                             onChange={(token) => setLoginCaptchaToken(token)}
                         />
@@ -261,8 +294,6 @@ const LoginRegister = () => {
                     <button type="submit" disabled={loginLoading || !loginCaptchaToken}>
                         {loginLoading ? 'Loading...' : 'Login'}
                     </button>
-
-                    {loginMessage && <p className={`message ${loginMessage.includes('Error') ? 'error' : 'success'}`}>{loginMessage}</p>}
 
                     <div className="register-link">
                         <p>Don't have an account? <a href="#" onClick={(e) => { e.preventDefault(); registerLink(); }}>Register</a></p>
@@ -337,6 +368,7 @@ const LoginRegister = () => {
                         />
                         <FaLock className='icon' />
                     </div>
+                    <PasswordStrengthIndicator password={registerData.password} />
                     {registerErrors.password && <p className='error-message'>{registerErrors.password}</p>}
 
                     <div className='input-box'>
@@ -356,14 +388,13 @@ const LoginRegister = () => {
                         {registerLoading ? 'Loading...' : 'Register'}
                     </button>
 
-                    {registerMessage && <p className={`message ${registerMessage.includes('Greška') ? 'error' : 'success'}`}>{registerMessage}</p>}
-
                     <div className="register-link">
                         <p>Already have an account? <a href="#" onClick={(e) => { e.preventDefault(); loginLink(); }}>Login</a></p>
                     </div>
                 </form>
             </div>
         </div>
+        </>
     );
 };
 
