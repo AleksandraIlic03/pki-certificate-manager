@@ -7,6 +7,7 @@ import com.pki.example.model.ActivationToken;
 import com.pki.example.model.User;
 import com.pki.example.repository.ActivationTokenRepository;
 import com.pki.example.repository.UserRepository;
+import com.pki.example.validation.RegisterRequestValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -26,12 +28,20 @@ public class AuthService {
     private final EmailService emailService;
     private final JwtService jwtService;
     private final CaptchaService captchaService;
+    private final RegisterRequestValidator validator;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
 
     @Transactional
     public void register(RegisterRequest request) {
+
+        // validacija svih polja
+        List<String> errors = validator.validate(request);
+        if (!errors.isEmpty()) {
+            throw new IllegalArgumentException(String.join(" | ", errors));
+        }
+
         // proveravamo da li email vec postoji
         if (userRepository.existsByEmail(request.getEmail().toLowerCase())) {
             throw new IllegalArgumentException("Email is already used.");
@@ -102,7 +112,7 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
 
         if (!captchaService.verify(request.getCaptchaToken())) {
-           throw new IllegalArgumentException("CAPTCHA verifikacija nije uspela.");
+           throw new IllegalArgumentException("CAPTCHA is not successful.");
         }
 
         // Pronađi korisnika po emailu

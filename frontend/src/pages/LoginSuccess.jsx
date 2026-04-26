@@ -17,9 +17,9 @@ export default function LoginSuccess() {
 
   return (
     <div>
-      <h1>Uspešno ste se ulogovali!</h1>
-      <p>Dobrodošli, {userEmail}!</p>
-      <a href="/">Nazad na početnu stranicu</a>
+      <h1>You are logged in!</h1>
+      <p>Welcome, {userEmail}!</p>
+      <a href="/">Back to homepage</a>
     </div>
   );
 }

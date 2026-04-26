@@ -1,6 +1,4 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import RegisterForm from './RegisterForm';
-import LoginForm from './LoginForm';
 import ActivationSuccess from './pages/ActivationSuccess';
 import LoginSuccess from './pages/LoginSuccess';
 import Activate from './pages/Activate';
