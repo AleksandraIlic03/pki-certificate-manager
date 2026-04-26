@@ -4,6 +4,8 @@ import LoginSuccess from './pages/LoginSuccess';
 import Activate from './pages/Activate';
 import LoginRegister from './pages/LoginRegister/LoginRegister';
 import AdminDashboard from './pages/AdminDashboard';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 function App() {
   return (
@@ -14,6 +16,8 @@ function App() {
         <Route path="/activate" element={<Activate />} />
         <Route path="/activation-success" element={<ActivationSuccess />} />
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Routes>
     </Router>
   );
