@@ -36,4 +36,24 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    @Async
+    public void sendPasswordResetEmail(String toEmail, String rawToken) {
+        String resetLink = baseUrl + "/reset-password?token=" + rawToken;
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("Oporavak lozinke — PKI sistem");
+        message.setText(
+                "Pozdrav,\n\n" +
+                        "Primili smo zahtev za promenu lozinke.\n\n" +
+                        "Za postavljanje nove lozinke kliknite na sledeći link:\n" +
+                        resetLink + "\n\n" +
+                        "Link važi 24 sata i može se iskoristiti samo jednom.\n\n" +
+                        "Ako niste vi zatražili promenu lozinke, ignorišite ovu poruku.\n\n" +
+                        "Srdačan pozdrav,\nPKI tim"
+        );
+
+        mailSender.send(message);
+    }
+
 }
