@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { FaLock } from 'react-icons/fa';
+import PasswordStrengthIndicator from '../components/PasswordStrengthIndicator';
+import './LoginRegister/LoginRegister.css';
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -18,12 +21,12 @@ export default function ResetPassword() {
     setError('');
 
     if (newPassword !== confirmPassword) {
-      setError('Lozinke se ne poklapaju.');
+      setError('Passwords do not match.');
       return;
     }
 
-    if (newPassword.length < 8) {
-      setError('Lozinka mora imati najmanje 8 karaktera.');
+    if (newPassword.length < 15 || newPassword.length > 64) {
+      setError('Password must be between 15 and 64 characters.');
       return;
     }
 
@@ -36,122 +39,74 @@ export default function ResetPassword() {
       });
       const data = await response.json();
       if (response.ok) {
-        setMessage('Lozinka je uspešno promenjena! Preusmeravanje na prijavu...');
+        setMessage('Password changed successfully! Redirecting...');
         setTimeout(() => navigate('/'), 3000);
       } else {
-        setError(data.error || 'Greška pri promeni lozinke.');
+        setError(data.error || 'Error resetting password.');
       }
     } catch (err) {
-      setError('Greška pri komunikaciji sa serverom.');
+      setError('Error communicating with the server.');
     }
     setLoading(false);
   };
 
   if (!token) {
     return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '100vh'
-      }}>
-        <div style={{
-          background: 'rgba(255, 255, 255, 0.95)',
-          borderRadius: '16px',
-          padding: '40px',
-          maxWidth: '450px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-        }}>
-          <h1 style={{ color: '#c62828' }}>Nevažeći link</h1>
-          <p>Link za oporavak lozinke nije validan.</p>
-          <a href="/" style={{ color: '#1a1a2e' }}>Nazad na prijavu</a>
+      <div className="wrapper" style={{ height: 'auto', padding: '40px' }}>
+        <div style={{ width: '100%', textAlign: 'center' }}>
+          <h1 style={{ fontSize: '30px' }}>Invalid Link</h1>
+          <p style={{ margin: '15px 0', opacity: 0.8 }}>The password reset link is not valid.</p>
+          <div className="register-link">
+            <p><a href="/">Back to Login</a></p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      minHeight: '100vh',
-      padding: '20px'
-    }}>
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        borderRadius: '16px',
-        padding: '40px',
-        maxWidth: '450px',
-        width: '100%',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-      }}>
-        <h1 style={{ margin: '0 0 10px 0', color: '#1a1a2e' }}>Nova lozinka</h1>
-        <p style={{ color: '#555', marginBottom: '25px' }}>Unesite novu lozinku.</p>
-
+    <div className="wrapper" style={{ height: 'auto', padding: '40px' }}>
+      <div style={{ width: '100%' }}>
         <form onSubmit={handleSubmit}>
-          <input
-            type="password"
-            placeholder="Nova lozinka"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            required
-            style={{
-              width: '100%',
-              padding: '12px',
-              fontSize: '15px',
-              borderRadius: '8px',
-              border: '1px solid #ccc',
-              marginBottom: '15px',
-              boxSizing: 'border-box'
-            }}
-          />
-          <input
-            type="password"
-            placeholder="Potvrdite lozinku"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-            style={{
-              width: '100%',
-              padding: '12px',
-              fontSize: '15px',
-              borderRadius: '8px',
-              border: '1px solid #ccc',
-              marginBottom: '15px',
-              boxSizing: 'border-box'
-            }}
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: '12px',
-              fontSize: '15px',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              background: '#1a1a2e',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              opacity: loading ? 0.7 : 1
-            }}
-          >
-            {loading ? 'Čuvanje...' : 'Promeni lozinku'}
+          <h1>New Password</h1>
+          <p style={{ textAlign: 'center', fontSize: '14px', margin: '15px 0 20px', opacity: 0.8 }}>
+            Enter your new password.
+          </p>
+
+          <div className="input-box">
+            <input
+              type="password"
+              placeholder="New password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+            <FaLock className="icon" />
+          </div>
+          <PasswordStrengthIndicator password={newPassword} />
+
+          <div className="input-box">
+            <input
+              type="password"
+              placeholder="Confirm password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+            <FaLock className="icon" />
+          </div>
+
+          {message && <p style={{ fontSize: '13px', color: '#4caf50', textAlign: 'center', margin: '10px 0' }}>{message}</p>}
+          {error && <p className="error-message" style={{ textAlign: 'center', margin: '10px 0' }}>{error}</p>}
+
+          <button type="submit" disabled={loading}>
+            {loading ? 'Saving...' : 'Change Password'}
           </button>
+
+          <div className="register-link">
+            <p><a href="/">Back to Login</a></p>
+          </div>
         </form>
-
-        {message && (
-          <p style={{ marginTop: '20px', color: '#2e7d32', fontWeight: 'bold', textAlign: 'center' }}>
-            {message}
-          </p>
-        )}
-
-        {error && (
-          <p style={{ marginTop: '20px', color: '#c62828', fontWeight: 'bold', textAlign: 'center' }}>
-            {error}
-          </p>
-        )}
       </div>
     </div>
   );

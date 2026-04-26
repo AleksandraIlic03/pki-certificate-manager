@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { FaEnvelope } from 'react-icons/fa';
+import './LoginRegister/LoginRegister.css';
 
 export default function ForgotPassword() {
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -21,88 +21,47 @@ export default function ForgotPassword() {
       });
       const data = await response.json();
       if (response.ok) {
-        setMessage(data.message);
+        setMessage('Password reset link has been sent to your email.');
       } else {
-        setError(data.error || 'Greška pri slanju zahteva.');
+        setError(data.error || 'Error sending request.');
       }
     } catch (err) {
-      setError('Greška pri komunikaciji sa serverom.');
+      setError('Error communicating with the server.');
     }
     setLoading(false);
   };
 
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      minHeight: '100vh',
-      padding: '20px'
-    }}>
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        borderRadius: '16px',
-        padding: '40px',
-        maxWidth: '450px',
-        width: '100%',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-      }}>
-        <h1 style={{ margin: '0 0 10px 0', color: '#1a1a2e' }}>Oporavak lozinke</h1>
-        <p style={{ color: '#555', marginBottom: '25px' }}>
-          Unesite email adresu i poslaćemo vam link za promenu lozinke.
-        </p>
-
+    <div className="wrapper" style={{ height: 'auto', padding: '40px' }}>
+      <div style={{ width: '100%' }}>
         <form onSubmit={handleSubmit}>
-          <input
-            type="email"
-            placeholder="Email adresa"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{
-              width: '100%',
-              padding: '12px',
-              fontSize: '15px',
-              borderRadius: '8px',
-              border: '1px solid #ccc',
-              marginBottom: '15px',
-              boxSizing: 'border-box'
-            }}
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: '12px',
-              fontSize: '15px',
-              cursor: loading ? 'not-allowed' : 'pointer',
-              background: '#1a1a2e',
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              opacity: loading ? 0.7 : 1
-            }}
-          >
-            {loading ? 'Slanje...' : 'Pošalji link'}
+          <h1>Forgot Password</h1>
+          <p style={{ textAlign: 'center', fontSize: '14px', margin: '15px 0 20px', opacity: 0.8 }}>
+            Enter your email and we'll send you a reset link.
+          </p>
+
+          <div className="input-box">
+            <input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <FaEnvelope className="icon" />
+          </div>
+
+          {message && <p style={{ fontSize: '13px', color: '#4caf50', textAlign: 'center', margin: '10px 0' }}>{message}</p>}
+          {error && <p className="error-message" style={{ textAlign: 'center', margin: '10px 0' }}>{error}</p>}
+
+          <button type="submit" disabled={loading}>
+            {loading ? 'Sending...' : 'Send Reset Link'}
           </button>
+
+          <div className="register-link">
+            <p><a href="/">Back to Login</a></p>
+          </div>
         </form>
-
-        {message && (
-          <p style={{ marginTop: '20px', color: '#2e7d32', fontWeight: 'bold', textAlign: 'center' }}>
-            {message}
-          </p>
-        )}
-
-        {error && (
-          <p style={{ marginTop: '20px', color: '#c62828', fontWeight: 'bold', textAlign: 'center' }}>
-            {error}
-          </p>
-        )}
-
-        <p style={{ marginTop: '20px', textAlign: 'center' }}>
-          <a href="/" style={{ color: '#1a1a2e' }}>Nazad na prijavu</a>
-        </p>
       </div>
     </div>
   );
