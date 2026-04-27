@@ -45,7 +45,9 @@ public class SecurityConfig {
                         .requestMatchers(
                                 new AntPathRequestMatcher("/api/auth/register"),
                                 new AntPathRequestMatcher("/api/auth/activate"),
-                                new AntPathRequestMatcher("/api/auth/login")
+                                new AntPathRequestMatcher("/api/auth/login"),
+                                new AntPathRequestMatcher("/api/auth/forgot-password"),
+                                new AntPathRequestMatcher("/api/auth/reset-password")
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

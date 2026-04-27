@@ -9,7 +9,6 @@ const LoginRegister = () => {
     const navigate = useNavigate();
     const [action, setAction] = useState('');
 
-    // Login state
     const [loginData, setLoginData] = useState({
         email: '',
         password: ''
@@ -19,10 +18,8 @@ const LoginRegister = () => {
     const [loginLoading, setLoginLoading] = useState(false);
     const [loginCaptchaToken, setLoginCaptchaToken] = useState(null);
 
-    // CAPTCHA ref
     const captchaRef = useRef(null);
 
-    // Register state
     const [registerData, setRegisterData] = useState({
         firstName: '',
         lastName: '',
@@ -49,7 +46,6 @@ const LoginRegister = () => {
         }
     }, [registerMessage]);
 
-    // Toggle between login and register
     const registerLink = () => {
         setAction('active');
     };
@@ -58,7 +54,6 @@ const LoginRegister = () => {
         setAction('');
     };
 
-    // Login validation
     const validateLogin = () => {
         const newErrors = {};
 
@@ -177,7 +172,6 @@ const LoginRegister = () => {
             } else {
                 console.error('Login error:', data);
                 setLoginMessage(data.message || data.error || 'Error during login. Please try again.');
-                // Reset CAPTCHA on error
                 if (captchaRef.current) {
                     captchaRef.current.reset();
                 }
@@ -185,7 +179,6 @@ const LoginRegister = () => {
             }
         } catch (error) {
             setLoginMessage('Error communicating with the server: ' + error.message);
-            // Reset CAPTCHA on error
             if (captchaRef.current) {
                 captchaRef.current.reset();
             }
@@ -237,7 +230,7 @@ const LoginRegister = () => {
                     confirmPassword: ''
                 });
             } else {
-                setRegisterMessage(data.error  || data.message || 'Error during registration. Please try again.');
+                setRegisterMessage(data.error || data.message || 'Error during registration. Please try again.');
             }
         } catch (error) {
             setRegisterMessage('Error communicating with the server: ' + error.message);
@@ -290,6 +283,10 @@ const LoginRegister = () => {
                         />
                     </div>
                     {loginErrors.captcha && <p className='error-message'>{loginErrors.captcha}</p>}
+
+                    <div className="register-link">
+                        <p><a href="/forgot-password">Forgot Password?</a></p>
+                    </div>
 
                     <button type="submit" disabled={loginLoading || !loginCaptchaToken}>
                         {loginLoading ? 'Loading...' : 'Login'}
