@@ -6,6 +6,7 @@ import LoginRegister from './pages/LoginRegister/LoginRegister';
 import AdminDashboard from './pages/AdminDashboard';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import PasswordManager from './pages/PasswordManager';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/password-manager" element={<PasswordManager />} />
       </Routes>
     </Router>
   );
