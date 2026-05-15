@@ -32,6 +32,9 @@ export default function LoginSuccess() {
           <button style={s.menuBtn} onClick={() => navigate('/password-manager')}>
              Password Manager
           </button>
+          <button style={s.menuBtn} onClick={() => navigate('/csr-upload')}>
+             CSR Upload
+          </button>
         </div>
         <button style={s.logoutBtn} onClick={handleLogout}>Logout</button>
       </div>

@@ -14,7 +14,10 @@ import org.springframework.web.bind.annotation.*;
 import com.pki.example.model.CertificateType;
 import com.pki.example.repository.CertificateRecordRepository;
 
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/certificates")
@@ -42,6 +45,28 @@ public class CertificateController {
                     "commonName", record.getCommonName(),
                     "keystorePath", record.getKeystorePath()
             ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/ca")
+    public ResponseEntity<?> getCaCertificates() {
+        try {
+            List<Map<String, Object>> result = certificateRecordRepository.findByRevokedFalse()
+                    .stream()
+                    .filter(r -> r.getCertificateType() == CertificateType.ROOT ||
+                                 r.getCertificateType() == CertificateType.INTERMEDIATE)
+                    .map(r -> {
+                        Map<String, Object> m = new HashMap<>();
+                        m.put("serialNumber", r.getSerialNumber());
+                        m.put("commonName", r.getCommonName());
+                        m.put("certificateType", r.getCertificateType().name());
+                        m.put("validTo", r.getValidTo().toString());
+                        return m;
+                    })
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(result);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
