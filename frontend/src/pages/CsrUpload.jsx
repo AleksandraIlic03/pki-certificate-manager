@@ -79,7 +79,8 @@ export default function CsrUpload() {
         }),
       });
 
-      const data = await res.json();
+      let data = {};
+      try { data = await res.json(); } catch { /* empty body */ }
       if (res.ok) {
         setSuccess(`CSR submitted successfully! CN: ${data.commonName || '-'}, O: ${data.organization || '-'}`);
         setCsrFile(null);
@@ -88,6 +89,8 @@ export default function CsrUpload() {
         setMaxDays(null);
         document.getElementById('csr-file-input').value = '';
         fetchSubmissions();
+      } else if (res.status === 401 || res.status === 403) {
+        setError('Session expired. Please log out and log in again.');
       } else {
         setError(data.error || 'Failed to submit CSR.');
       }
@@ -208,15 +211,14 @@ export default function CsrUpload() {
 
         <div style={s.card}>
           <h3 style={s.cardTitle}>How to generate a CSR</h3>
-          <pre style={s.codeBlock}>{`# Step 1 — Generate RSA private key (if you don't have one)
+          <pre style={s.codeBlock}>{`# Step 1 — Generate RSA private key
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
 
-# Step 2 — Generate CSR (interactive, will prompt for subject info)
-openssl req -new -key private.pem -out request.pem
+# Step 2 — Generate CSR 
+MSYS_NO_PATHCONV=1 openssl req -new -key private.pem -out request.pem -subj "/CN=John Doe/O=MyOrg/C=RS/ST=Vojvodina/L=Novi Sad/emailAddress=john@example.com"
 
-# Or non-interactive (Git Bash on Windows — MSYS_NO_PATHCONV=1 is required):
-MSYS_NO_PATHCONV=1 openssl req -new -key private.pem -out request.pem -subj "/CN=John Doe/O=MyOrg/C=RS/ST=Vojvodina/L=Novi Sad/emailAddress=john@example.com"`}</pre>
-          <p style={s.hint}>Upload <strong>request.pem</strong> above. Keep <strong>private.pem</strong> safe — never share it.</p>
+# Step 3 — Upload request.pem using the form above`}</pre>
+         
         </div>
       </div>
     </div>
