@@ -29,11 +29,14 @@ export default function LoginSuccess() {
         <p style={s.email}>{userEmail}</p>
         <p style={s.role}>Role: {userRole}</p>
         <div style={s.menu}>
+          <button style={s.menuBtn} onClick={() => navigate('/certificates')}>
+            Sertifikati
+          </button>
           <button style={s.menuBtn} onClick={() => navigate('/password-manager')}>
-             Password Manager
+            Password Manager
           </button>
           <button style={s.menuBtn} onClick={() => navigate('/csr-upload')}>
-             CSR Upload
+            CSR Upload
           </button>
         </div>
         <button style={s.logoutBtn} onClick={handleLogout}>Logout</button>

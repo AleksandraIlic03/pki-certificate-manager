@@ -10,7 +10,6 @@ import java.util.Optional;
 
 @Repository
 public interface CertificateRecordRepository extends JpaRepository<CertificateRecord, Long> {
-
     Optional<CertificateRecord> findBySerialNumber(String serialNumber);
 
     List<CertificateRecord> findByOwnerId(Long ownerId);
@@ -20,4 +19,7 @@ public interface CertificateRecordRepository extends JpaRepository<CertificateRe
     List<CertificateRecord> findByRevokedFalse();
 
     boolean existsBySerialNumber(String serialNumber);
+
+    List<CertificateRecord> findByIssuerId(Long issuerId);
+
 }
