@@ -7,6 +7,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import PasswordManager from './pages/PasswordManager';
+import CsrUpload from './pages/CsrUpload';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/password-manager" element={<PasswordManager />} />
+        <Route path="/csr-upload" element={<CsrUpload />} />
       </Routes>
     </Router>
   );
