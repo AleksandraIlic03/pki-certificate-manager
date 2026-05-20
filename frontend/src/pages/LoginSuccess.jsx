@@ -30,7 +30,7 @@ export default function LoginSuccess() {
         <p style={s.role}>Role: {userRole}</p>
         <div style={s.menu}>
           <button style={s.menuBtn} onClick={() => navigate('/certificates')}>
-            Sertifikati
+            View Certificates
           </button>
           <button style={s.menuBtn} onClick={() => navigate('/password-manager')}>
             Password Manager

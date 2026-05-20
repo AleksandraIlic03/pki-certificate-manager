@@ -46,7 +46,9 @@ export default function CertificateList() {
     return '/login-success';
   }
 
-  const typeOptions = ['ALL', 'ROOT', 'INTERMEDIATE', 'END_ENTITY'];
+  const typeOptions = userRole === 'ADMIN' 
+    ? ['ALL', 'ROOT', 'INTERMEDIATE', 'END_ENTITY']
+    : ['ALL', 'INTERMEDIATE'];
 
   const filtered = filter === 'ALL'
     ? certificates
