@@ -79,26 +79,42 @@ export default function AdminDashboard() {
           Dobrodošli, {localStorage.getItem('userEmail')}
         </p>
 
-        <button
-          onClick={() => {
-            localStorage.removeItem('authToken');
-            localStorage.removeItem('userEmail');
-            localStorage.removeItem('userRole');
-            navigate('/');
-          }}
-          style={{
-            padding: '8px 16px',
-            fontSize: '14px',
-            cursor: 'pointer',
-            background: '#c62828',
-            color: 'white',
-            border: 'none',
-            borderRadius: '6px',
-            marginBottom: '20px'
-          }}
-        >
-          Odjavi se
-        </button>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => {
+              localStorage.removeItem('authToken');
+              localStorage.removeItem('userEmail');
+              localStorage.removeItem('userRole');
+              navigate('/');
+            }}
+            style={{
+              padding: '8px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#c62828',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+            }}
+          >
+            Odjavi se
+          </button>
+
+          <button
+            onClick={() => navigate('/certificates')}
+            style={{
+              padding: '8px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#1a1a2e',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+            }}
+          >
+            Sertifikati
+          </button>
+        </div>
 
         <hr style={{ border: 'none', borderTop: '1px solid #ddd', marginBottom: '25px' }} />
 

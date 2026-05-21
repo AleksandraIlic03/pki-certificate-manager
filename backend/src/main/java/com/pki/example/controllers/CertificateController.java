@@ -2,17 +2,18 @@ package com.pki.example.controllers;
 
 import com.pki.example.certificates.CertificateExample;
 import com.pki.example.data.Certificate;
+import com.pki.example.dto.CertificateResponseDto;
 import com.pki.example.model.CertificateRecord;
 import com.pki.example.model.CertificateType;
 import com.pki.example.model.User;
+import com.pki.example.repository.CertificateRecordRepository;
 import com.pki.example.repository.UserRepository;
+import com.pki.example.service.CertificateService;
 import com.pki.example.service.KeyStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import com.pki.example.model.CertificateType;
-import com.pki.example.repository.CertificateRecordRepository;
 
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +29,8 @@ public class CertificateController {
     private final KeyStoreService keyStoreService;
     private final UserRepository userRepository;
     private final CertificateRecordRepository certificateRecordRepository;
+    private final CertificateService certificateService;
+
     @PostMapping("/root")
     public ResponseEntity<Map<String, Object>> createRootCertificate(Authentication authentication) {
         try {
@@ -56,7 +59,7 @@ public class CertificateController {
             List<Map<String, Object>> result = certificateRecordRepository.findByRevokedFalse()
                     .stream()
                     .filter(r -> r.getCertificateType() == CertificateType.ROOT ||
-                                 r.getCertificateType() == CertificateType.INTERMEDIATE)
+                            r.getCertificateType() == CertificateType.INTERMEDIATE)
                     .map(r -> {
                         Map<String, Object> m = new HashMap<>();
                         m.put("serialNumber", r.getSerialNumber());
@@ -89,6 +92,32 @@ public class CertificateController {
                     "validTo", record.getValidTo().toString(),
                     "revoked", record.isRevoked()
             ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping
+    public ResponseEntity<?> getCertificates(Authentication authentication) {
+        try {
+            List<CertificateResponseDto> certs = certificateService.getCertificatesForUser(authentication.getName());
+            return ResponseEntity.ok(certs);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{serialNumber}")
+    public ResponseEntity<?> getCertificateBySerial(@PathVariable String serialNumber,
+                                                    Authentication authentication) {
+        try {
+            CertificateResponseDto cert = certificateService.getCertificateBySerial(
+                    authentication.getName(), serialNumber);
+            return ResponseEntity.ok(cert);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
