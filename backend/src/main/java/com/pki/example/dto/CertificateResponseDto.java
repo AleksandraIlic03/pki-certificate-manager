@@ -23,8 +23,14 @@ public class CertificateResponseDto {
     private String issuerCommonName;
     private String ownerEmail;
     private LocalDateTime createdAt;
+    private CertificateExtensionsDto extensions;
 
     public static CertificateResponseDto from(CertificateRecord record) {
+        return from(record, null);
+    }
+
+    public static CertificateResponseDto from(CertificateRecord record,
+                                               CertificateExtensionsDto extensions) {
         return CertificateResponseDto.builder()
                 .id(record.getId())
                 .serialNumber(record.getSerialNumber())
@@ -38,6 +44,7 @@ public class CertificateResponseDto {
                 .issuerCommonName(record.getIssuer() != null ? record.getIssuer().getCommonName() : null)
                 .ownerEmail(record.getOwner() != null ? record.getOwner().getEmail() : null)
                 .createdAt(record.getCreatedAt())
+                .extensions(extensions)
                 .build();
     }
 }

@@ -114,6 +114,36 @@ export default function AdminDashboard() {
           >
             Sertifikati
           </button>
+
+          <button
+            onClick={() => navigate('/issue-certificate')}
+            style={{
+              padding: '8px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#1565c0',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+            }}
+          >
+            Izdaj sertifikat
+          </button>
+
+          <button
+            onClick={() => navigate('/csr-management')}
+            style={{
+              padding: '8px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#2e7d32',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+            }}
+          >
+            CSR Zahtevi
+          </button>
         </div>
 
         <hr style={{ border: 'none', borderTop: '1px solid #ddd', marginBottom: '25px' }} />

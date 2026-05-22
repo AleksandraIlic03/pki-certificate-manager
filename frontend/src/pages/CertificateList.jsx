@@ -83,6 +83,28 @@ export default function CertificateList() {
     return new Date(dt).toLocaleDateString('sr-RS');
   }
 
+  async function downloadCert(serialNumber) {
+    try {
+      const res = await fetch(`${BASE_URL}/api/certificates/${serialNumber}/download`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || 'Greška pri preuzimanju.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `certificate-${serialNumber}.pem`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      alert('Greška pri preuzimanju sertifikata.');
+    }
+  }
+
   if (loading) return null;
 
   return (
@@ -188,6 +210,22 @@ export default function CertificateList() {
             <p style={{ margin: '6px 0 0 0', color: '#aaa', fontSize: '11px', fontFamily: 'monospace' }}>
               SN: {cert.serialNumber}
             </p>
+            <div style={{ marginTop: '10px' }}>
+              <button
+                onClick={() => downloadCert(cert.serialNumber)}
+                style={{
+                  padding: '5px 12px',
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                  background: '#1565c0',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '5px',
+                }}
+              >
+                Preuzmi PEM
+              </button>
+            </div>
           </div>
         ))}
 

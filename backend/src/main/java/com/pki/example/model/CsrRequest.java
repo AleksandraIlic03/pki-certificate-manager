@@ -56,6 +56,9 @@ public class CsrRequest {
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
 
+    @Column
+    private String issuedCertificateSerialNumber;
+
     @Column(nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

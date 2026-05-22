@@ -38,6 +38,16 @@ export default function LoginSuccess() {
           <button style={s.menuBtn} onClick={() => navigate('/csr-upload')}>
             CSR Upload
           </button>
+          {userRole === 'CA_USER' && (
+            <>
+              <button style={s.menuBtn} onClick={() => navigate('/issue-certificate')}>
+                Izdaj sertifikat
+              </button>
+              <button style={s.menuBtn} onClick={() => navigate('/csr-management')}>
+                CSR Zahtevi
+              </button>
+            </>
+          )}
         </div>
         <button style={s.logoutBtn} onClick={handleLogout}>Logout</button>
       </div>

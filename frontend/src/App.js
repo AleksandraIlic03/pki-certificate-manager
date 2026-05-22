@@ -9,6 +9,8 @@ import ResetPassword from './pages/ResetPassword';
 import PasswordManager from './pages/PasswordManager';
 import CsrUpload from './pages/CsrUpload';
 import CertificateList from './pages/CertificateList';
+import IssueCertificate from './pages/IssueCertificate';
+import CsrManagement from './pages/CsrManagement';
 
 function App() {
   return (
@@ -24,6 +26,8 @@ function App() {
         <Route path="/password-manager" element={<PasswordManager />} />
         <Route path="/csr-upload" element={<CsrUpload />} />
         <Route path="/certificates" element={<CertificateList />} />
+        <Route path="/issue-certificate" element={<IssueCertificate />} />
+        <Route path="/csr-management" element={<CsrManagement />} />
       </Routes>
     </Router>
   );
