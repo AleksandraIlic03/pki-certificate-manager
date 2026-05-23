@@ -41,6 +41,9 @@ public class CertificateIssuanceService {
     private final AesEncryptionService aesEncryptionService;
     private final EmailService emailService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.backend-url}")
+    private String backendUrl;
+
     @Transactional
     public IssuanceResultDto issueCertificate(String requestingEmail,
             IssueCertificateRequest req) throws Exception {
@@ -102,8 +105,12 @@ public class CertificateIssuanceService {
             issuer = new Issuer(issuerPrivKey, issuerX509.getPublicKey(), issuerX500);
         }
 
+        String crlUrl = (req.getIssuerSerialNumber() != null && !req.getIssuerSerialNumber().isBlank())
+                ? backendUrl + "/api/crl/" + req.getIssuerSerialNumber()
+                : null;
+
         X509Certificate x509 = CertificateGenerator.generateCertificate(
-                subject, issuer, startDate, endDate, serial, req);
+                subject, issuer, startDate, endDate, serial, req, crlUrl);
         if (x509 == null) {
             throw new RuntimeException("Certificate generation failed");
         }

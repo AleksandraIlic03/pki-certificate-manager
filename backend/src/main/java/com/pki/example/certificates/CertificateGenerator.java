@@ -35,6 +35,12 @@ public class CertificateGenerator {
 
     public static X509Certificate generateCertificate(Subject subject, Issuer issuer,
             Date startDate, Date endDate, String serialNumber, IssueCertificateRequest extensions) {
+        return generateCertificate(subject, issuer, startDate, endDate, serialNumber, extensions, null);
+    }
+
+    public static X509Certificate generateCertificate(Subject subject, Issuer issuer,
+            Date startDate, Date endDate, String serialNumber, IssueCertificateRequest extensions,
+            String crlUrl) {
         try {
             JcaContentSignerBuilder builder = new JcaContentSignerBuilder("SHA256WithRSAEncryption");
             builder = builder.setProvider("BC");
@@ -53,16 +59,25 @@ public class CertificateGenerator {
             certGen.addExtension(Extension.subjectKeyIdentifier, false,
                     extUtils.createSubjectKeyIdentifier(subject.getPublicKey()));
 
-            // za ne-self-signed certs, dodaj AuthorityKeyIdentifier
             if (!issuer.getX500Name().equals(subject.getX500Name())) {
                 certGen.addExtension(Extension.authorityKeyIdentifier, false,
                         extUtils.createAuthorityKeyIdentifier(issuer.getPublicKey()));
             }
 
+            if (crlUrl != null) {
+                org.bouncycastle.asn1.x509.DistributionPoint dp = new org.bouncycastle.asn1.x509.DistributionPoint(
+                        new org.bouncycastle.asn1.x509.DistributionPointName(
+                                new GeneralNames(new GeneralName(
+                                        GeneralName.uniformResourceIdentifier, crlUrl))),
+                        null, null);
+                certGen.addExtension(Extension.cRLDistributionPoints, false,
+                        new org.bouncycastle.asn1.x509.CRLDistPoint(
+                                new org.bouncycastle.asn1.x509.DistributionPoint[]{dp}));
+            }
+
             if (extensions != null) {
                 addExtensions(certGen, extensions);
             } else {
-                // Default: non-CA
                 certGen.addExtension(Extension.basicConstraints, true, new BasicConstraints(false));
             }
 
