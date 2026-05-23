@@ -35,7 +35,7 @@ export default function IssueCertificate() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [privateKeyPem, setPrivateKeyPem] = useState('');
+  const [emailSentTo, setEmailSentTo] = useState('');
 
   const [form, setForm] = useState({
     certificateType: 'INTERMEDIATE',
@@ -137,6 +137,8 @@ export default function IssueCertificate() {
       if (!form.certificateType) return 'Odaberi tip sertifikata.';
       if (form.certificateType !== 'ROOT' && !form.issuerSerialNumber)
         return 'Odaberi issuer CA sertifikat.';
+      if (form.certificateType === 'END_ENTITY' && !form.ownerEmail.trim())
+        return 'Email korisnika je obavezan za End Entity sertifikat.';
     }
     if (step === 1) {
       if (!form.commonName.trim()) return 'Common Name (CN) je obavezan.';
@@ -201,7 +203,7 @@ export default function IssueCertificate() {
       const data = await res.json();
       if (res.ok) {
         setSuccess(`Sertifikat "${data.certificate.commonName}" uspešno kreiran!`);
-        if (data.privateKeyPem) setPrivateKeyPem(data.privateKeyPem);
+        if (form.certificateType === 'END_ENTITY') setEmailSentTo(form.ownerEmail);
         setStep(5); // done screen
       } else {
         setError(data.error || 'Greška pri kreiranju sertifikata.');
@@ -210,14 +212,6 @@ export default function IssueCertificate() {
       setError('Greška pri komunikaciji sa serverom.');
     }
     setLoading(false);
-  }
-
-  function downloadKey() {
-    const blob = new Blob([privateKeyPem], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'private_key.pem'; a.click();
-    URL.revokeObjectURL(url);
   }
 
   const backPath = isAdmin ? '/admin' : '/login-success';
@@ -246,8 +240,15 @@ export default function IssueCertificate() {
             {form.certificateType === 'END_ENTITY' && (
               <div style={s.infoBox}>
                 End-entity sertifikat — BasicConstraints CA=false se automatski primenjuje.
-                Privatni ključ će biti vraćen u odgovoru i ne čuva se na serveru.
+                Privatni ključ i sertifikat biće poslati na email korisnika kao .p12 fajl.
               </div>
+            )}
+
+            {form.certificateType === 'END_ENTITY' && (
+              <Field label="Email korisnika *">
+                <input value={form.ownerEmail} onChange={e => set('ownerEmail', e.target.value)}
+                  style={s.input} type="email" placeholder="korisnik@example.com" autoFocus />
+              </Field>
             )}
 
             {form.certificateType !== 'ROOT' && (
@@ -277,7 +278,7 @@ export default function IssueCertificate() {
               </Field>
             )}
 
-            {isAdmin && (
+            {isAdmin && form.certificateType !== 'END_ENTITY' && (
               <Field label="Dodeli korisniku (opciono, samo admin)">
                 <input value={form.ownerEmail} onChange={e => set('ownerEmail', e.target.value)}
                   style={s.input} type="email" placeholder="causer@example.com" />
@@ -469,24 +470,28 @@ export default function IssueCertificate() {
         {step === 5 && (
           <div>
             <p style={{ color: '#2e7d32', fontWeight: 'bold', fontSize: 15 }}>{success}</p>
-            {privateKeyPem && (
-              <div style={s.keyBox}>
-                <p style={{ margin: '0 0 6px', color: '#b71c1c', fontWeight: 'bold' }}>
-                  Privatni ključ — sačuvajte odmah, neće biti dostupan ponovo!
+            {emailSentTo && (
+              <div style={s.emailBox}>
+                <p style={{ margin: '0 0 6px', fontWeight: 'bold', color: '#1a3c5e' }}>
+                  Privatni ključ poslat na email
                 </p>
-                <textarea readOnly value={privateKeyPem}
-                  style={{ width: '100%', height: 140, fontFamily: 'monospace', fontSize: 11,
-                    background: '#fff', border: '1px solid #ddd', borderRadius: 6, padding: 8, boxSizing: 'border-box' }} />
-                <button onClick={downloadKey} style={{ ...s.smallBtn, marginTop: 8 }}>
-                  Preuzmi private_key.pem
-                </button>
+                <p style={{ margin: 0, fontSize: 13, color: '#333' }}>
+                  Sertifikat i privatni ključ su poslati na{' '}
+                  <strong>{emailSentTo}</strong> kao .p12 fajl.
+                </p>
+                <p style={{ margin: '8px 0 0', fontSize: 12, color: '#555' }}>
+                  Korisnik može izvući privatni ključ komandom:<br />
+                  <code style={{ background: '#e8f4fd', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
+                    openssl pkcs12 -in prilog.p12 -nocerts -nodes -out private.key
+                  </code>
+                </p>
               </div>
             )}
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button onClick={() => navigate('/certificates')} style={s.primaryBtn}>
                 Pogledaj sertifikate
               </button>
-              <button onClick={() => { setStep(0); setSuccess(''); setPrivateKeyPem(''); setForm(f => ({ ...f, commonName: '', validTo: '' })); }} style={s.smallBtn}>
+              <button onClick={() => { setStep(0); setSuccess(''); setEmailSentTo(''); setForm(f => ({ ...f, commonName: '', validTo: '', ownerEmail: '' })); }} style={s.smallBtn}>
                 Novi sertifikat
               </button>
             </div>
@@ -578,5 +583,5 @@ const s = {
   navBtnSecondary: { padding: '9px 22px', fontSize: 14, cursor: 'pointer', background: 'none', color: '#333', border: '1px solid #ccc', borderRadius: 6 },
   disabledBtn: { padding: '9px 22px', fontSize: 14, cursor: 'not-allowed', background: 'none', color: '#ccc', border: '1px solid #eee', borderRadius: 6 },
   err: { color: '#c62828', fontSize: 13, marginTop: 10, background: '#ffebee', padding: '7px 12px', borderRadius: 6 },
-  keyBox: { background: '#ffebee', border: '1px solid #ef9a9a', borderRadius: 8, padding: '14px 16px', marginTop: 12 },
+  emailBox: { background: '#e8f4fd', border: '1px solid #90caf9', borderRadius: 8, padding: '14px 16px', marginTop: 12 },
 };

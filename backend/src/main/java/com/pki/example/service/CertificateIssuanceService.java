@@ -13,23 +13,24 @@ import com.pki.example.model.User;
 import com.pki.example.repository.CertificateRecordRepository;
 import com.pki.example.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.util.io.pem.PemObject;
-import org.bouncycastle.util.io.pem.PemWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.StringWriter;
+import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
 import java.security.*;
 import java.security.cert.X509Certificate;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Base64;
 import java.util.Date;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CertificateIssuanceService {
@@ -37,6 +38,8 @@ public class CertificateIssuanceService {
     private final CertificateRecordRepository certRepo;
     private final UserRepository userRepo;
     private final KeyStoreService keyStoreService;
+    private final AesEncryptionService aesEncryptionService;
+    private final EmailService emailService;
 
     @Transactional
     public IssuanceResultDto issueCertificate(String requestingEmail,
@@ -105,27 +108,33 @@ public class CertificateIssuanceService {
             throw new RuntimeException("Certificate generation failed");
         }
 
-        // Vlasnik certifikata: po defaultu onaj koji je poslao zahtev, ali admin može da doda drugi email
+        if (certType == CertificateType.END_ENTITY) {
+            if (req.getOwnerEmail() == null || req.getOwnerEmail().isBlank()) {
+                throw new IllegalArgumentException("Owner email is required when issuing an End Entity certificate");
+            }
+        }
+
         User owner = requester;
-        if (req.getOwnerEmail() != null && !req.getOwnerEmail().isBlank()
-                && requester.getRole() == Role.ADMIN) {
-            owner = userRepo.findByEmail(req.getOwnerEmail()).orElse(requester);
+        if (req.getOwnerEmail() != null && !req.getOwnerEmail().isBlank()) {
+            owner = userRepo.findByEmail(req.getOwnerEmail())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "User with email " + req.getOwnerEmail() + " not found"));
         }
 
         CertificateRecord record;
-        String privateKeyPem = null;
 
         if (certType == CertificateType.END_ENTITY) {
             record = keyStoreService.storeEECertificate(
                     x509, serial, owner, issuerRecord, startDate, endDate);
-            // Privatni ključ se ne čuva u keystore-u za EE certifikate, već se vraća klijentu u PEM formatu
-            privateKeyPem = toPem(subjectKP.getPrivate());
+            String pkcs12Password = aesEncryptionService.generateRandomPassword();
+            byte[] pkcs12Bytes = buildPkcs12(subjectKP.getPrivate(), x509, pkcs12Password);
+            emailService.sendCertificateEmail(owner.getEmail(), record.getCommonName(), pkcs12Bytes, pkcs12Password);
         } else {
             record = keyStoreService.storeCACertificate(
                     x509, subjectKP.getPrivate(), serial, owner, certType, issuerRecord, startDate, endDate);
         }
 
-        return new IssuanceResultDto(CertificateResponseDto.from(record), privateKeyPem);
+        return new IssuanceResultDto(CertificateResponseDto.from(record));
     }
 
     private void validateIssuer(CertificateRecord issuerRecord, Date requestedEndDate) throws Exception {
@@ -215,11 +224,13 @@ public class CertificateIssuanceService {
         return keyGen.generateKeyPair();
     }
 
-    private String toPem(PrivateKey privateKey) throws Exception {
-        StringWriter sw = new StringWriter();
-        try (PemWriter pw = new PemWriter(sw)) {
-            pw.writeObject(new PemObject("PRIVATE KEY", privateKey.getEncoded()));
-        }
-        return sw.toString();
+    private byte[] buildPkcs12(PrivateKey privateKey, X509Certificate cert, String password) throws Exception {
+        KeyStore p12 = KeyStore.getInstance("PKCS12");
+        p12.load(null, password.toCharArray());
+        p12.setKeyEntry("end-entity", privateKey, password.toCharArray(),
+                new java.security.cert.Certificate[]{cert});
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        p12.store(baos, password.toCharArray());
+        return baos.toByteArray();
     }
 }
