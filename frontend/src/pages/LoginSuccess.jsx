@@ -23,45 +23,178 @@ export default function LoginSuccess() {
   }
 
   return (
-    <div style={s.page}>
-      <div style={s.card}>
-        <h1 style={s.title}>Welcome!</h1>
-        <p style={s.email}>{userEmail}</p>
-        <p style={s.role}>Role: {userRole}</p>
-        <div style={s.menu}>
-          <button style={s.menuBtn} onClick={() => navigate('/certificates')}>
-            View Certificates
+    <div style={{
+      minHeight: '100vh',
+      background: 'url(/background.jpg) no-repeat',
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: '20px',
+      fontFamily: "'Poppins', sans-serif"
+    }}>
+      <div style={{
+        position: 'relative',
+        width: '480px',
+        background: 'transparent',
+        border: '2px solid rgba(255, 255, 255, .1)',
+        backdropFilter: 'blur(30px)',
+        borderRadius: '10px',
+        boxShadow: '0 0 10px rgba(0, 0, 0, 0.2)',
+        color: '#fff',
+        padding: '40px',
+        textAlign: 'center'
+      }}>
+       
+        <p style={{
+          fontSize: '14px',
+          color: 'rgba(255, 255, 255, 0.7)',
+          marginBottom: '30px'
+        }}>
+          Dobrodošli, {localStorage.getItem('userEmail')}
+        </p>
+
+        <div style={{
+          display: 'flex',
+          gap: '10px',
+          marginBottom: '25px',
+          flexWrap: 'wrap',
+          justifyContent: 'center'
+        }}>
+          <button
+            onClick={handleLogout}
+            style={{
+              padding: '10px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#fff',
+              color: '#333',
+              border: 'none',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '100px'
+            }}
+          >
+            Odjavi se
           </button>
-          <button style={s.menuBtn} onClick={() => navigate('/password-manager')}>
-            Password Manager
+
+          <button
+            onClick={() => navigate('/certificates')}
+            style={{
+              padding: '10px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#fff',
+              color: '#333',
+              border: 'none',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '100px'
+            }}
+          >
+            Sertifikati
           </button>
-          <button style={s.menuBtn} onClick={() => navigate('/csr-upload')}>
+        </div>
+
+        <div style={{
+          display: 'flex',
+          gap: '10px',
+          marginBottom: '25px',
+          flexWrap: 'wrap',
+          justifyContent: 'center'
+        }}>
+          <button
+            onClick={() => navigate('/password-manager')}
+            style={{
+              padding: '10px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#fff',
+              color: '#333',
+              border: 'none',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '140px'
+            }}
+          >
+            Manager lozinki
+          </button>
+
+          <button
+            onClick={() => navigate('/csr-upload')}
+            style={{
+              padding: '10px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#fff',
+              color: '#333',
+              border: 'none',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '110px'
+            }}
+          >
             CSR Upload
           </button>
-          {userRole === 'CA_USER' && (
-            <>
-              <button style={s.menuBtn} onClick={() => navigate('/issue-certificate')}>
-                Izdaj sertifikat
-              </button>
-              <button style={s.menuBtn} onClick={() => navigate('/csr-management')}>
-                CSR Zahtevi
-              </button>
-            </>
-          )}
         </div>
-        <button style={s.logoutBtn} onClick={handleLogout}>Logout</button>
+
+        {userRole === 'CA_USER' && (
+          <div style={{
+            display: 'flex',
+            gap: '10px',
+            marginBottom: '25px',
+            flexWrap: 'wrap',
+            justifyContent: 'center'
+          }}>
+            <button
+              onClick={() => navigate('/issue-certificate')}
+              style={{
+                padding: '10px 16px',
+                fontSize: '14px',
+                cursor: 'pointer',
+                background: '#fff',
+                color: '#333',
+                border: 'none',
+                borderRadius: '40px',
+                fontWeight: '700',
+                boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+                flex: '1',
+                minWidth: '140px'
+              }}
+            >
+              Izdaj sertifikat
+            </button>
+
+            <button
+              onClick={() => navigate('/csr-management')}
+              style={{
+                padding: '10px 16px',
+                fontSize: '14px',
+                cursor: 'pointer',
+                background: '#fff',
+                color: '#333',
+                border: 'none',
+                borderRadius: '40px',
+                fontWeight: '700',
+                boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+                flex: '1',
+                minWidth: '110px'
+              }}
+            >
+              CSR Zahtevi
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
 }
-
-const s = {
-  page: { minHeight: '100vh', background: 'linear-gradient(135deg, #0a0a1a 0%, #0d1b3e 50%, #0a0a1a 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  card: { background: 'rgba(10, 20, 50, 0.85)', border: '1px solid rgba(0, 150, 255, 0.2)', borderRadius: 14, padding: 36, textAlign: 'center', color: '#e0e0e0', fontFamily: 'sans-serif', minWidth: 300, boxShadow: '0 4px 30px rgba(0, 120, 255, 0.15)' },
-  title: { margin: '0 0 8px', fontSize: 26, color: '#fff' },
-  email: { color: '#aaa', margin: '0 0 4px' },
-  role: { color: '#00aaff', fontWeight: 600, margin: '0 0 24px', textTransform: 'capitalize' },
-  menu: { display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 24 },
-  menuBtn: { padding: '12px 20px', background: 'linear-gradient(90deg, #0066cc, #00aaff)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 14, boxShadow: '0 2px 12px rgba(0, 150, 255, 0.3)' },
-  logoutBtn: { padding: '8px 20px', background: 'none', border: '1px solid rgba(0, 150, 255, 0.3)', color: '#aaa', borderRadius: 8, cursor: 'pointer', fontSize: 13 },
-};

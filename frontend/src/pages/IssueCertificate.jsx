@@ -3,6 +3,26 @@ import { useNavigate } from 'react-router-dom';
 
 const BASE_URL = 'http://localhost:8083';
 
+const selectStyles = `
+  select option {
+    background-color: #555;
+    color: #ffffff;
+    font-weight: 500;
+  }
+  select option:checked {
+    background-color: #777;
+    color: #ffffff;
+    font-weight: 500;
+  }
+`;
+
+if (typeof document !== 'undefined' && !document.getElementById('selectStyles')) {
+  const style = document.createElement('style');
+  style.id = 'selectStyles';
+  style.textContent = selectStyles;
+  document.head.appendChild(style);
+}
+
 const KEY_USAGES = [
   { value: 'DIGITAL_SIGNATURE', label: 'Digital Signature' },
   { value: 'NON_REPUDIATION',   label: 'Non Repudiation' },
@@ -230,19 +250,14 @@ export default function IssueCertificate() {
         {step === 0 && (
           <div>
             <Field label="Tip sertifikata *">
-              <select value={form.certificateType} onChange={e => onTypeChange(e.target.value)} style={s.input}>
-                {isAdmin && <option value="ROOT">ROOT — samopotpisani</option>}
-                <option value="INTERMEDIATE">INTERMEDIATE — CA sertifikat</option>
-                <option value="END_ENTITY">END_ENTITY — krajnji korisnik</option>
+              <select value={form.certificateType} onChange={e => onTypeChange(e.target.value)} style={s.select}>
+                {isAdmin && <option value="ROOT">ROOT</option>}
+                <option value="INTERMEDIATE">INTERMEDIATE</option>
+                <option value="END_ENTITY">END_ENTITY</option>
               </select>
             </Field>
 
-            {form.certificateType === 'END_ENTITY' && (
-              <div style={s.infoBox}>
-                End-entity sertifikat — BasicConstraints CA=false se automatski primenjuje.
-                Privatni ključ i sertifikat biće poslati na email korisnika kao .p12 fajl.
-              </div>
-            )}
+            
 
             {form.certificateType === 'END_ENTITY' && (
               <Field label="Email korisnika *">
@@ -254,27 +269,22 @@ export default function IssueCertificate() {
             {form.certificateType !== 'ROOT' && (
               <Field label="Issuer (CA sertifikat koji potpisuje) *">
                 {caCerts.length === 0
-                  ? <p style={{ color: '#c62828', fontSize: 13 }}>Nema dostupnih CA sertifikata.</p>
+                  ? <p style={{ color: '#ff6b6b', fontSize: 13 }}>Nema dostupnih CA sertifikata.</p>
                   : (
                     <select
                       value={form.issuerSerialNumber}
                       onChange={e => set('issuerSerialNumber', e.target.value)}
-                      style={s.input}
+                      style={s.select}
                     >
                       <option value="">-- Odaberi issuer --</option>
                       {caCerts.map(ca => (
                         <option key={ca.serialNumber} value={ca.serialNumber}>
-                          {ca.commonName} [{ca.certificateType}] — važi do {ca.validTo?.split('T')[0]}
+                          {ca.commonName} [{ca.certificateType}]
                         </option>
                       ))}
                     </select>
                   )
                 }
-                {selectedIssuer && (
-                  <p style={s.hint}>
-                    Datum kraja sertifikata ne sme biti posle <strong>{issuerMaxDate}</strong>
-                  </p>
-                )}
               </Field>
             )}
 
@@ -357,7 +367,7 @@ export default function IssueCertificate() {
             </Field>
             {issuerMaxDate && (
               <p style={s.hint}>
-                Maksimalni dozvoljen datum: <strong>{issuerMaxDate}</strong> (istek issuera)
+                Dozvoljen do <strong>{issuerMaxDate}</strong>
               </p>
             )}
           </div>
@@ -366,20 +376,34 @@ export default function IssueCertificate() {
         {/* ── STEP 3: Ekstenzije ── */}
         {step === 3 && (
           <div>
-            {/* BasicConstraints */}
-            {form.certificateType === 'END_ENTITY' ? (
-              <div style={s.infoBox}>BasicConstraints: CA=false (automatski za END_ENTITY)</div>
-            ) : (
+            {/* Automatske ekstenzije — pregled */}
+            <div style={s.infoBox}>
+              <strong>Automatski postavljene ekstenzije:</strong>
+              <div style={{ marginTop: 8, fontSize: 12, lineHeight: 2 }}>
+                <span style={s.extBadge}>
+                  BasicConstraints: CA={form.certificateType === 'END_ENTITY' ? 'false' : 'true'}
+                </span>
+                <br />
+                <span style={s.extBadge}>SKI — Subject Key Identifier</span>
+                <br />
+                {form.certificateType !== 'ROOT' && (
+                  <span style={s.extBadge}>AKI — Authority Key Identifier</span>
+                )}
+              </div>
+            </div>
+
+            {form.certificateType !== 'END_ENTITY' && (
               <div style={s.extBlock}>
-                <label style={s.extTitle}>BasicConstraints</label>
-                <label style={{ ...s.checkRow, opacity: 0.6, cursor: 'not-allowed' }}>
-                  <input type="checkbox" checked={true} disabled />
-                  <span style={{ marginLeft: 8 }}>CA = true (obavezno za {form.certificateType})</span>
-                </label>
                 <Field label="Path Length Constraint (-1 = neograničeno)">
-                  <input value={form.pathLengthConstraint}
+                  <input
+                    value={form.certificateType === 'ROOT' ? '-1' : form.pathLengthConstraint}
                     onChange={e => set('pathLengthConstraint', e.target.value)}
-                    type="number" min="-1" style={{ ...s.input, maxWidth: 100 }} placeholder="-1" />
+                    type="number"
+                    min="-1"
+                    disabled={form.certificateType === 'ROOT'}
+                    style={{ ...s.input, maxWidth: 100, opacity: form.certificateType === 'ROOT' ? 0.5 : 1, cursor: form.certificateType === 'ROOT' ? 'not-allowed' : 'auto' }}
+                    placeholder="-1"
+                  />
                 </Field>
               </div>
             )}
@@ -412,9 +436,6 @@ export default function IssueCertificate() {
 
             <div style={s.extBlock}>
               <label style={s.extTitle}>Subject Alternative Names (SANs)</label>
-              <p style={{ fontSize: 12, color: '#777', margin: '2px 0 6px' }}>
-                Formati: dns:example.com &nbsp;|&nbsp; ip:192.168.1.1 &nbsp;|&nbsp; email:a@b.com
-              </p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input value={form.sanInput} onChange={e => set('sanInput', e.target.value)}
                   style={{ ...s.input, flex: 1 }} placeholder="dns:example.com"
@@ -439,7 +460,7 @@ export default function IssueCertificate() {
         {/* ── STEP 4: Pregled ── */}
         {step === 4 && (
           <div>
-            <h3 style={{ margin: '0 0 14px', color: '#1a1a2e' }}>Pregled pre potvrde</h3>
+            <h3 style={{ margin: '0 0 14px', color: '#fff' }}>Pregled pre potvrde</h3>
             <ReviewRow label="Tip" value={form.certificateType} />
             {form.certificateType !== 'ROOT' && (
               <ReviewRow label="Issuer"
@@ -469,19 +490,19 @@ export default function IssueCertificate() {
         {/* ── DONE ── */}
         {step === 5 && (
           <div>
-            <p style={{ color: '#2e7d32', fontWeight: 'bold', fontSize: 15 }}>{success}</p>
+            <p style={{ color: '#fff', fontWeight: 'bold', fontSize: 15 }}>{success}</p>
             {emailSentTo && (
               <div style={s.emailBox}>
-                <p style={{ margin: '0 0 6px', fontWeight: 'bold', color: '#1a3c5e' }}>
+                <p style={{ margin: '0 0 6px', fontWeight: 'bold', color: '#fff' }}>
                   Privatni ključ poslat na email
                 </p>
-                <p style={{ margin: 0, fontSize: 13, color: '#333' }}>
+                <p style={{ margin: 0, fontSize: 13, color: 'rgba(255, 255, 255, 0.9)' }}>
                   Sertifikat i privatni ključ su poslati na{' '}
                   <strong>{emailSentTo}</strong> kao .p12 fajl.
                 </p>
-                <p style={{ margin: '8px 0 0', fontSize: 12, color: '#555' }}>
+                <p style={{ margin: '8px 0 0', fontSize: 12, color: 'rgba(255, 255, 255, 0.8)' }}>
                   Korisnik može izvući privatni ključ komandom:<br />
-                  <code style={{ background: '#e8f4fd', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
+                  <code style={{ background: 'rgba(255, 255, 255, .1)', padding: '2px 6px', borderRadius: 4, fontSize: 12 }}>
                     openssl pkcs12 -in prilog.p12 -nocerts -nodes -out private.key
                   </code>
                 </p>
@@ -528,17 +549,17 @@ function Stepper({ steps, current }) {
           <div style={{
             width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center',
             justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0,
-            background: i < current ? '#2e7d32' : i === current ? '#1a1a2e' : '#e0e0e0',
-            color: i <= current ? 'white' : '#888',
+            background: i < current ? '#1b5e20' : i === current ? '#fff' : 'rgba(255, 255, 255, .1)',
+            color: i < current ? '#fff' : i === current ? '#333' : 'rgba(255, 255, 255, 0.5)',
           }}>
             {i < current ? '✓' : i + 1}
           </div>
-          <span style={{ fontSize: 11, color: i === current ? '#1a1a2e' : '#aaa',
+          <span style={{ fontSize: 11, color: i === current ? '#fff' : 'rgba(255, 255, 255, 0.6)',
             fontWeight: i === current ? 600 : 400, marginLeft: 4, whiteSpace: 'nowrap' }}>
             {label}
           </span>
           {i < steps.length - 1 && (
-            <div style={{ flex: 1, height: 2, background: i < current ? '#2e7d32' : '#e0e0e0', margin: '0 8px' }} />
+            <div style={{ flex: 1, height: 2, background: i < current ? '#1b5e20' : 'rgba(255, 255, 255, .1)', margin: '0 8px' }} />
           )}
         </div>
       ))}
@@ -549,7 +570,7 @@ function Stepper({ steps, current }) {
 function Field({ label, children }) {
   return (
     <div style={{ marginBottom: 14 }}>
-      <label style={{ fontSize: 13, color: '#555', display: 'block', marginBottom: 4 }}>{label}</label>
+      <label style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.8)', display: 'block', marginBottom: 4 }}>{label}</label>
       {children}
     </div>
   );
@@ -557,31 +578,33 @@ function Field({ label, children }) {
 
 function ReviewRow({ label, value }) {
   return (
-    <div style={{ display: 'flex', gap: 12, padding: '7px 0', borderBottom: '1px solid #f0f0f0' }}>
-      <span style={{ fontSize: 13, color: '#888', minWidth: 130 }}>{label}</span>
-      <span style={{ fontSize: 13, color: '#1a1a2e', fontWeight: 500, wordBreak: 'break-all' }}>{value}</span>
+    <div style={{ display: 'flex', gap: 12, padding: '7px 0', borderBottom: '1px solid rgba(255, 255, 255, .1)' }}>
+      <span style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.6)', minWidth: 130 }}>{label}</span>
+      <span style={{ fontSize: 13, color: '#fff', fontWeight: 500, wordBreak: 'break-all' }}>{value}</span>
     </div>
   );
 }
 
 const s = {
-  page: { minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '30px 20px' },
-  card: { background: 'rgba(255,255,255,0.97)', borderRadius: 16, padding: '32px 40px', maxWidth: 580, width: '100%', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' },
-  title: { margin: '6px 0 16px', color: '#1a1a2e', fontSize: 22 },
-  backBtn: { padding: '6px 14px', fontSize: 13, cursor: 'pointer', background: 'none', color: '#555', border: '1px solid #ddd', borderRadius: 6 },
-  hr: { border: 'none', borderTop: '1px solid #e0e0e0', margin: '18px 0' },
-  input: { width: '100%', padding: '8px 10px', border: '1px solid #ccc', borderRadius: 6, fontSize: 14, boxSizing: 'border-box' },
-  hint: { fontSize: 12, color: '#1565c0', margin: '4px 0 0', background: '#e3f2fd', padding: '5px 10px', borderRadius: 4 },
-  infoBox: { background: '#fff8e1', border: '1px solid #ffe082', borderRadius: 6, padding: '8px 12px', fontSize: 13, color: '#5d4037', marginBottom: 14 },
+  page: { minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '30px 20px', background: 'url(/background.jpg) no-repeat', backgroundSize: 'cover', backgroundPosition: 'center', fontFamily: "'Poppins', sans-serif" },
+  card: { background: 'transparent', border: '2px solid rgba(255, 255, 255, .1)', backdropFilter: 'blur(30px)', borderRadius: 10, padding: '40px', maxWidth: 750, width: '100%', boxShadow: '0 0 10px rgba(0, 0, 0, 0.2)', color: '#fff' },
+  title: { margin: '6px 0 16px', color: '#fff', fontSize: 28, fontWeight: '700' },
+  backBtn: { padding: '8px 16px', fontSize: 13, cursor: 'pointer', background: '#fff', color: '#333', border: 'none', borderRadius: '40px', fontWeight: '700', marginBottom: '16px' },
+  hr: { border: 'none', borderTop: '2px solid rgba(255, 255, 255, .1)', margin: '18px 0' },
+  input: { width: '100%', padding: '10px 12px', background: 'transparent', border: '1px solid rgba(255, 255, 255, .2)', borderRadius: 6, fontSize: 14, boxSizing: 'border-box', color: '#fff' },
+  select: { width: '100%', padding: '10px 12px', background: 'transparent', border: '1px solid rgba(255, 255, 255, .2)', borderRadius: 6, fontSize: 14, boxSizing: 'border-box', color: '#fff' },
+  hint: { fontSize: 12, color: '#fff', margin: '4px 0 0', background: 'transparent', border: '1px solid rgba(255, 255, 255, .2)', padding: '5px 10px', borderRadius: 4 },
+  infoBox: { background: 'rgba(255, 255, 255, .05)', border: '1px solid rgba(255, 255, 255, .1)', borderRadius: 6, padding: '8px 12px', fontSize: 13, color: 'rgba(255, 255, 255, 0.9)', marginBottom: 14 },
   extBlock: { marginBottom: 18 },
-  extTitle: { fontSize: 13, fontWeight: 600, color: '#333', display: 'block', marginBottom: 8 },
+  extTitle: { fontSize: 13, fontWeight: 600, color: '#fff', display: 'block', marginBottom: 8 },
   checkGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px' },
-  checkRow: { display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 13 },
-  tag: { display: 'inline-flex', alignItems: 'center', background: '#e3f2fd', color: '#1565c0', borderRadius: 12, padding: '3px 10px', fontSize: 12 },
-  smallBtn: { padding: '7px 16px', fontSize: 13, cursor: 'pointer', background: '#555', color: 'white', border: 'none', borderRadius: 6 },
-  primaryBtn: { padding: '9px 22px', fontSize: 14, cursor: 'pointer', background: '#1a1a2e', color: 'white', border: 'none', borderRadius: 6, fontWeight: 600 },
-  navBtnSecondary: { padding: '9px 22px', fontSize: 14, cursor: 'pointer', background: 'none', color: '#333', border: '1px solid #ccc', borderRadius: 6 },
-  disabledBtn: { padding: '9px 22px', fontSize: 14, cursor: 'not-allowed', background: 'none', color: '#ccc', border: '1px solid #eee', borderRadius: 6 },
-  err: { color: '#c62828', fontSize: 13, marginTop: 10, background: '#ffebee', padding: '7px 12px', borderRadius: 6 },
-  emailBox: { background: '#e8f4fd', border: '1px solid #90caf9', borderRadius: 8, padding: '14px 16px', marginTop: 12 },
+  checkRow: { display: 'flex', alignItems: 'center', cursor: 'pointer', fontSize: 13, color: '#fff' },
+  tag: { display: 'inline-flex', alignItems: 'center', background: 'rgba(255, 255, 255, .1)', color: '#fff', borderRadius: 12, padding: '3px 10px', fontSize: 12 },
+  smallBtn: { padding: '8px 16px', fontSize: 13, cursor: 'pointer', background: '#fff', color: '#333', border: 'none', borderRadius: '40px', fontWeight: '700' },
+  primaryBtn: { padding: '10px 24px', fontSize: 14, cursor: 'pointer', background: '#fff', color: '#333', border: 'none', borderRadius: '40px', fontWeight: '700', boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)' },
+  navBtnSecondary: { padding: '10px 24px', fontSize: 14, cursor: 'pointer', background: 'rgba(255, 255, 255, .1)', color: '#fff', border: '1px solid rgba(255, 255, 255, .2)', borderRadius: '40px', fontWeight: '700' },
+  disabledBtn: { padding: '10px 24px', fontSize: 14, cursor: 'not-allowed', background: 'rgba(255, 255, 255, .05)', color: 'rgba(255, 255, 255, 0.4)', border: '1px solid rgba(255, 255, 255, .1)', borderRadius: '40px', opacity: 0.6 },
+  err: { color: '#ff6b6b', fontSize: 13, marginTop: 10, background: 'rgba(255, 107, 107, 0.2)', padding: '7px 12px', borderRadius: 6, border: '1px solid rgba(255, 107, 107, 0.4)' },
+  emailBox: { background: 'rgba(76, 175, 80, 0.15)', border: '1px solid rgba(76, 175, 80, 0.3)', borderRadius: 8, padding: '14px 16px', marginTop: 12, color: 'rgba(255, 255, 255, 0.9)' },
+  extBadge: { display: 'inline-block', background: 'transparent', borderRadius: 4, padding: '2px 8px', fontSize: 12, color: 'rgba(255,255,255,0.9)' },
 };

@@ -60,26 +60,50 @@ export default function AdminDashboard() {
 
   return (
     <div style={{
+      minHeight: '100vh',
+      background: 'url(/background.jpg) no-repeat',
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
-      minHeight: '100vh',
-      padding: '20px'
+      padding: '20px',
+      fontFamily: "'Poppins', sans-serif"
     }}>
       <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        borderRadius: '16px',
+        position: 'relative',
+        width: '480px',
+        background: 'transparent',
+        border: '2px solid rgba(255, 255, 255, .1)',
+        backdropFilter: 'blur(30px)',
+        borderRadius: '10px',
+        boxShadow: '0 0 10px rgba(0, 0, 0, 0.2)',
+        color: '#fff',
         padding: '40px',
-        maxWidth: '550px',
-        width: '100%',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+        textAlign: 'center'
       }}>
-        <h1 style={{ margin: '0 0 5px 0', color: '#1a1a2e' }}>Admin Dashboard</h1>
-        <p style={{ color: '#555', marginBottom: '15px' }}>
+        <h1 style={{
+          fontSize: '30px',
+          marginBottom: '10px',
+          fontWeight: '700'
+        }}>
+          CA Dashboard
+        </h1>
+        <p style={{
+          fontSize: '14px',
+          color: 'rgba(255, 255, 255, 0.7)',
+          marginBottom: '30px'
+        }}>
           Dobrodošli, {localStorage.getItem('userEmail')}
         </p>
 
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <div style={{
+          display: 'flex',
+          gap: '10px',
+          marginBottom: '25px',
+          flexWrap: 'wrap',
+          justifyContent: 'center'
+        }}>
           <button
             onClick={() => {
               localStorage.removeItem('authToken');
@@ -88,13 +112,17 @@ export default function AdminDashboard() {
               navigate('/');
             }}
             style={{
-              padding: '8px 16px',
+              padding: '10px 16px',
               fontSize: '14px',
               cursor: 'pointer',
-              background: '#c62828',
-              color: 'white',
+              background: '#fff',
+              color: '#333',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '100px'
             }}
           >
             Odjavi se
@@ -103,28 +131,44 @@ export default function AdminDashboard() {
           <button
             onClick={() => navigate('/certificates')}
             style={{
-              padding: '8px 16px',
+              padding: '10px 16px',
               fontSize: '14px',
               cursor: 'pointer',
-              background: '#1a1a2e',
-              color: 'white',
+              background: '#fff',
+              color: '#333',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '100px'
             }}
           >
             Sertifikati
           </button>
+        </div>
 
+        <div style={{
+          display: 'flex',
+          gap: '10px',
+          marginBottom: '25px',
+          flexWrap: 'wrap',
+          justifyContent: 'center'
+        }}>
           <button
             onClick={() => navigate('/issue-certificate')}
             style={{
-              padding: '8px 16px',
+              padding: '10px 16px',
               fontSize: '14px',
               cursor: 'pointer',
-              background: '#1565c0',
-              color: 'white',
+              background: '#fff',
+              color: '#333',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '140px'
             }}
           >
             Izdaj sertifikat
@@ -133,36 +177,52 @@ export default function AdminDashboard() {
           <button
             onClick={() => navigate('/csr-management')}
             style={{
-              padding: '8px 16px',
+              padding: '10px 16px',
               fontSize: '14px',
               cursor: 'pointer',
-              background: '#2e7d32',
-              color: 'white',
+              background: '#fff',
+              color: '#333',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '110px'
             }}
           >
             CSR Zahtevi
           </button>
         </div>
 
-        <hr style={{ border: 'none', borderTop: '1px solid #ddd', marginBottom: '25px' }} />
+        <hr style={{
+          border: 'none',
+          borderTop: '2px solid rgba(255, 255, 255, .1)',
+          marginBottom: '25px'
+        }} />
 
-        <h2 style={{ color: '#1a1a2e', marginBottom: '15px' }}>CA Sertifikati</h2>
+        <h2 style={{
+          fontSize: '18px',
+          marginBottom: '20px',
+          fontWeight: '700'
+        }}>
+          CA Sertifikati
+        </h2>
 
         {!certificate && (
           <button
             onClick={createRootCertificate}
             disabled={loading}
             style={{
+              width: '100%',
               padding: '12px 24px',
               fontSize: '15px',
               cursor: loading ? 'not-allowed' : 'pointer',
-              background: '#1a1a2e',
-              color: 'white',
+              background: '#fff',
+              color: '#333',
               border: 'none',
-              borderRadius: '8px',
-              width: '100%',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
               opacity: loading ? 0.7 : 1
             }}
           >
@@ -173,50 +233,106 @@ export default function AdminDashboard() {
         {message && (
           <p style={{
             marginTop: '20px',
-            color: '#2e7d32',
-            fontWeight: 'bold',
-            textAlign: 'center'
-          }}>{message}</p>
+            color: '#fff',
+            fontWeight: '600',
+            textAlign: 'center',
+            padding: '10px',
+            background: 'rgba(76, 175, 80, 0.3)',
+            borderRadius: '5px',
+            border: '1px solid rgba(76, 175, 80, 0.5)'
+          }}>
+            {message}
+          </p>
         )}
 
         {error && (
           <p style={{
             marginTop: '20px',
-            color: '#c62828',
-            fontWeight: 'bold',
-            textAlign: 'center'
-          }}>{error}</p>
+            color: '#ff6b6b',
+            fontWeight: '600',
+            textAlign: 'center',
+            padding: '10px',
+            background: 'rgba(255, 107, 107, 0.2)',
+            borderRadius: '5px',
+            border: '1px solid rgba(255, 107, 107, 0.4)'
+          }}>
+            {error}
+          </p>
         )}
 
         {certificate && (
           <div style={{
             marginTop: '20px',
-            background: '#f5f5f5',
+            background: 'rgba(255, 255, 255, .05)',
             padding: '20px',
             borderRadius: '10px',
-            border: '1px solid #ddd'
+            border: '1px solid rgba(255, 255, 255, .1)',
+            textAlign: 'left'
           }}>
-            <h3 style={{ margin: '0 0 10px 0', color: '#1a1a2e' }}>Root Sertifikat</h3>
-            <p style={{ margin: '5px 0', color: '#333' }}>
+            <h3 style={{
+              margin: '0 0 15px 0',
+              fontSize: '16px',
+              fontWeight: '700'
+            }}>
+              Root Sertifikat
+            </h3>
+            <p style={{
+              margin: '8px 0',
+              fontSize: '13px',
+              lineHeight: '1.6',
+              color: 'rgba(255, 255, 255, 0.9)'
+            }}>
               <strong>Serijski broj:</strong> {certificate.serialNumber}
             </p>
-            <p style={{ margin: '5px 0', color: '#333', wordBreak: 'break-all' }}>
+            <p style={{
+              margin: '8px 0',
+              fontSize: '13px',
+              lineHeight: '1.6',
+              color: 'rgba(255, 255, 255, 0.9)',
+              wordBreak: 'break-all'
+            }}>
               <strong>Common Name:</strong> {certificate.commonName}
             </p>
-            <p style={{ margin: '5px 0', color: '#333' }}>
+            <p style={{
+              margin: '8px 0',
+              fontSize: '13px',
+              lineHeight: '1.6',
+              color: 'rgba(255, 255, 255, 0.9)'
+            }}>
               <strong>Keystore:</strong> {certificate.keystorePath}
             </p>
             {certificate.validFrom && (
-              <p style={{ margin: '5px 0', color: '#333' }}>
+              <p style={{
+                margin: '8px 0',
+                fontSize: '13px',
+                lineHeight: '1.6',
+                color: 'rgba(255, 255, 255, 0.9)'
+              }}>
                 <strong>Važi od:</strong> {certificate.validFrom}
               </p>
             )}
             {certificate.validTo && (
-              <p style={{ margin: '5px 0', color: '#333' }}>
+              <p style={{
+                margin: '8px 0',
+                fontSize: '13px',
+                lineHeight: '1.6',
+                color: 'rgba(255, 255, 255, 0.9)'
+              }}>
                 <strong>Važi do:</strong> {certificate.validTo}
               </p>
             )}
-            <p style={{ margin: '5px 0', color: certificate.revoked ? '#c62828' : '#2e7d32' }}>
+            <p style={{
+              margin: '12px 0 0 0',
+              padding: '10px',
+              fontSize: '14px',
+              fontWeight: '700',
+              lineHeight: '1.6',
+              background: certificate.revoked ? 'rgba(255, 107, 107, 0.15)' : 'rgba(27, 94, 32, 0.4)',
+              border: certificate.revoked ? '1px solid #ff6b6b' : '2px solid #1b5e20',
+              borderLeft: certificate.revoked ? '4px solid #ff6b6b' : '4px solid #1b5e20',
+              borderRadius: '6px',
+              color: '#fff'
+            }}>
               <strong>Status:</strong> {certificate.revoked ? 'Povučen' : 'Aktivan'}
             </p>
           </div>

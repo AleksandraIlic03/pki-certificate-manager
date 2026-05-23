@@ -109,56 +109,76 @@ export default function CertificateList() {
 
   return (
     <div style={{
+      minHeight: '100vh',
+      background: 'url(/background.jpg) no-repeat',
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
-      minHeight: '100vh',
-      padding: '20px'
+      padding: '20px',
+      fontFamily: "'Poppins', sans-serif"
     }}>
       <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        borderRadius: '16px',
+        position: 'relative',
+        width: '600px',
+        maxWidth: '100%',
+        background: 'transparent',
+        border: '2px solid rgba(255, 255, 255, .1)',
+        backdropFilter: 'blur(30px)',
+        borderRadius: '10px',
+        boxShadow: '0 0 10px rgba(0, 0, 0, 0.2)',
+        color: '#fff',
         padding: '40px',
-        maxWidth: '550px',
-        width: '100%',
-        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
       }}>
-        <h1 style={{ margin: '0 0 5px 0', color: '#1a1a2e' }}>Sertifikati</h1>
-        <p style={{ color: '#555', marginBottom: '15px' }}>
+        <h1 style={{
+          fontSize: '30px',
+          marginBottom: '10px',
+          fontWeight: '700'
+        }}>
+          Sertifikati
+        </h1>
+        <p style={{
+          fontSize: '14px',
+          color: 'rgba(255, 255, 255, 0.7)',
+          marginBottom: '20px'
+        }}>
           {localStorage.getItem('userEmail')}
         </p>
 
         <button
           onClick={() => navigate(backPath())}
           style={{
-            padding: '8px 16px',
+            padding: '10px 16px',
             fontSize: '14px',
             cursor: 'pointer',
-            background: '#1a1a2e',
-            color: 'white',
+            background: '#fff',
+            color: '#333',
             border: 'none',
-            borderRadius: '6px',
+            borderRadius: '40px',
+            fontWeight: '700',
+            boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
             marginBottom: '20px'
           }}
         >
           ← Nazad
         </button>
 
-        <hr style={{ border: 'none', borderTop: '1px solid #ddd', marginBottom: '25px' }} />
-
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap', justifyContent: 'center' }}>
           {typeOptions.map(opt => (
             <button
               key={opt}
               onClick={() => handleFilterChange(opt)}
               style={{
-                padding: '6px 14px',
+                padding: '8px 14px',
                 fontSize: '13px',
                 cursor: 'pointer',
-                background: filter === opt ? '#1a1a2e' : '#f0f0f0',
-                color: filter === opt ? 'white' : '#333',
-                border: 'none',
-                borderRadius: '6px',
+                background: filter === opt ? '#fff' : 'rgba(255, 255, 255, .1)',
+                color: filter === opt ? '#333' : '#fff',
+                border: filter === opt ? 'none' : '1px solid rgba(255, 255, 255, .2)',
+                borderRadius: '40px',
+                fontWeight: filter === opt ? '700' : '600',
+                boxShadow: filter === opt ? '0 0 10px rgba(0, 0, 0, 0.1)' : 'none'
               }}
             >
               {opt}
@@ -166,61 +186,91 @@ export default function CertificateList() {
           ))}
         </div>
 
+        <hr style={{ border: 'none', borderTop: '2px solid rgba(255, 255, 255, .1)', marginBottom: '25px' }} />
+
         {error && (
-          <p style={{ color: '#c62828', fontWeight: 'bold', textAlign: 'center' }}>{error}</p>
+          <p style={{ 
+            color: '#ff6b6b', 
+            fontWeight: 'bold', 
+            textAlign: 'center',
+            padding: '10px',
+            background: 'rgba(255, 107, 107, 0.2)',
+            borderRadius: '5px',
+            border: '1px solid rgba(255, 107, 107, 0.4)',
+            marginBottom: '20px'
+          }}>
+            {error}
+          </p>
         )}
 
         {filtered.length === 0 && !error && (
-          <p style={{ color: '#888', textAlign: 'center', fontStyle: 'italic' }}>
+          <p style={{ 
+            color: 'rgba(255, 255, 255, 0.7)', 
+            textAlign: 'center', 
+            fontStyle: 'italic',
+            padding: '20px'
+          }}>
             Nema sertifikata za prikaz.
           </p>
         )}
 
         {paginated.map(cert => (
           <div key={cert.serialNumber} style={{
-            background: '#f5f5f5',
+            background: 'rgba(255, 255, 255, .05)',
             padding: '16px 20px',
             borderRadius: '10px',
-            border: '1px solid #ddd',
+            border: '1px solid rgba(255, 255, 255, .1)',
             marginBottom: '10px',
             borderLeft: `4px solid ${statusColor(cert)}`
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <h3 style={{ margin: 0, color: '#1a1a2e', fontSize: '14px', wordBreak: 'break-all' }}>{cert.commonName}</h3>
-              <span style={{ color: statusColor(cert), fontWeight: 'bold', fontSize: '12px', marginLeft: '8px', whiteSpace: 'nowrap' }}>
+              <h3 style={{ margin: 0, color: '#fff', fontSize: '14px', wordBreak: 'break-all', fontWeight: '700' }}>{cert.commonName}</h3>
+              <span style={{ 
+                color: '#fff',
+                background: statusColor(cert) === '#2e7d32' ? 'rgba(27, 94, 32, 0.4)' : 'rgba(255, 107, 107, 0.15)',
+                border: statusColor(cert) === '#2e7d32' ? '2px solid #1b5e20' : '1px solid #ff6b6b',
+                fontWeight: 'bold', 
+                fontSize: '12px', 
+                marginLeft: '8px', 
+                whiteSpace: 'nowrap',
+                padding: '4px 8px',
+                borderRadius: '4px'
+              }}>
                 {statusLabel(cert)}
               </span>
             </div>
-            <p style={{ margin: '3px 0', color: '#333', fontSize: '13px' }}>
+            <p style={{ margin: '3px 0', color: 'rgba(255, 255, 255, 0.9)', fontSize: '13px' }}>
               <strong>Tip:</strong> {cert.certificateType} &nbsp;|&nbsp; <strong>Org:</strong> {cert.organization}
             </p>
-            <p style={{ margin: '3px 0', color: '#333', fontSize: '13px' }}>
+            <p style={{ margin: '3px 0', color: 'rgba(255, 255, 255, 0.9)', fontSize: '13px' }}>
               <strong>Važi od:</strong> {formatDate(cert.validFrom)} &nbsp;|&nbsp; <strong>do:</strong> {formatDate(cert.validTo)}
             </p>
             {cert.issuerCommonName && (
-              <p style={{ margin: '3px 0', color: '#333', fontSize: '13px' }}>
+              <p style={{ margin: '3px 0', color: 'rgba(255, 255, 255, 0.9)', fontSize: '13px' }}>
                 <strong>Izdao:</strong> {cert.issuerCommonName}
               </p>
             )}
             {userRole === 'ADMIN' && cert.ownerEmail && (
-              <p style={{ margin: '3px 0', color: '#333', fontSize: '13px' }}>
+              <p style={{ margin: '3px 0', color: 'rgba(255, 255, 255, 0.9)', fontSize: '13px' }}>
                 <strong>Vlasnik:</strong> {cert.ownerEmail}
               </p>
             )}
-            <p style={{ margin: '6px 0 0 0', color: '#aaa', fontSize: '11px', fontFamily: 'monospace' }}>
+            <p style={{ margin: '6px 0 0 0', color: 'rgba(255, 255, 255, 0.6)', fontSize: '11px', fontFamily: 'monospace' }}>
               SN: {cert.serialNumber}
             </p>
             <div style={{ marginTop: '10px' }}>
               <button
                 onClick={() => downloadCert(cert.serialNumber)}
                 style={{
-                  padding: '5px 12px',
+                  padding: '8px 12px',
                   fontSize: '12px',
                   cursor: 'pointer',
-                  background: '#1565c0',
-                  color: 'white',
+                  background: '#fff',
+                  color: '#333',
                   border: 'none',
-                  borderRadius: '5px',
+                  borderRadius: '40px',
+                  fontWeight: '700',
+                  boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)'
                 }}
               >
                 Preuzmi PEM
@@ -235,31 +285,35 @@ export default function CertificateList() {
               onClick={() => setPage(p => p - 1)}
               disabled={page === 0}
               style={{
-                padding: '6px 16px',
+                padding: '8px 16px',
                 fontSize: '13px',
                 cursor: page === 0 ? 'not-allowed' : 'pointer',
-                background: page === 0 ? '#e0e0e0' : '#1a1a2e',
-                color: page === 0 ? '#aaa' : 'white',
+                background: page === 0 ? 'rgba(255, 255, 255, .1)' : '#fff',
+                color: page === 0 ? 'rgba(255, 255, 255, 0.5)' : '#333',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: '40px',
+                fontWeight: '700',
+                opacity: page === 0 ? 0.6 : 1
               }}
             >
               ← Prethodna
             </button>
-            <span style={{ color: '#555', fontSize: '13px' }}>
+            <span style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '13px', fontWeight: '600' }}>
               {page + 1} / {totalPages}
             </span>
             <button
               onClick={() => setPage(p => p + 1)}
               disabled={page >= totalPages - 1}
               style={{
-                padding: '6px 16px',
+                padding: '8px 16px',
                 fontSize: '13px',
                 cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer',
-                background: page >= totalPages - 1 ? '#e0e0e0' : '#1a1a2e',
-                color: page >= totalPages - 1 ? '#aaa' : 'white',
+                background: page >= totalPages - 1 ? 'rgba(255, 255, 255, .1)' : '#fff',
+                color: page >= totalPages - 1 ? 'rgba(255, 255, 255, 0.5)' : '#333',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: '40px',
+                fontWeight: '700',
+                opacity: page >= totalPages - 1 ? 0.6 : 1
               }}
             >
               Sledeća →
