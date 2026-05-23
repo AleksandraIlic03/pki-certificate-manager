@@ -97,7 +97,7 @@ public class CertificateIssuanceService {
                     .orElseThrow(() -> new IllegalArgumentException("Issuer certificate not found"));
 
             validateIssuer(issuerRecord, endDate);
-            checkIssuerAccess(requester, issuerRecord);
+            checkIssuerAccess(requester, issuerRecord, req);
 
             PrivateKey issuerPrivKey = keyStoreService.getPrivateKey(issuerRecord);
             X509Certificate issuerX509 = keyStoreService.getCertificate(issuerRecord);
@@ -186,9 +186,19 @@ public class CertificateIssuanceService {
         }
     }
 
-    private void checkIssuerAccess(User user, CertificateRecord issuerRecord) {
+    private void checkIssuerAccess(User user, CertificateRecord issuerRecord,
+                                   IssueCertificateRequest req) {
         if (user.getRole() == Role.ADMIN) return;
         if (user.getRole() == Role.CA_USER) {
+            // Provjeri da Organization u novom sertifikatu odgovara organizaciji CA usera
+            if (req.getOrganization() != null && !req.getOrganization().isBlank()
+                    && !req.getOrganization().equalsIgnoreCase(user.getOrganization())) {
+                throw new SecurityException(
+                        "CA user can only issue certificates for their own organization: "
+                                + user.getOrganization());
+            }
+
+            // Provjeri da issuer pripada CA userovom lancu
             CertificateRecord current = issuerRecord;
             while (current != null) {
                 if (current.getOwner() != null
