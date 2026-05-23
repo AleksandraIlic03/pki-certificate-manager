@@ -19,6 +19,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -80,6 +82,43 @@ public class CertificateController {
             }).collect(Collectors.toList());
 
             return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/root")
+    public ResponseEntity<?> createRootCertificate(Authentication authentication) {
+        try {
+            var existing = certificateRecordRepository.findByCertificateType(CertificateType.ROOT);
+            if (!existing.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Root certificate already exists"));
+            }
+
+            String today = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+            String inTenYears = LocalDate.now().plusYears(10).format(DateTimeFormatter.ISO_LOCAL_DATE);
+
+            IssueCertificateRequest req = new IssueCertificateRequest();
+            req.setCommonName("Root CA");
+            req.setOrganization("PKI Organization");
+            req.setCertificateType("ROOT");
+            req.setValidFrom(today);
+            req.setValidTo(inTenYears);
+            req.setIsCA(true);
+            req.setKeyUsages(List.of("KEY_CERT_SIGN", "CRL_SIGN", "DIGITAL_SIGNATURE"));
+
+            IssuanceResultDto result = certificateIssuanceService.issueCertificate(
+                    authentication.getName(), req);
+            CertificateResponseDto cert = result.getCertificate();
+            return ResponseEntity.ok(Map.of(
+                    "serialNumber", cert.getSerialNumber(),
+                    "commonName", cert.getCommonName(),
+                    "validFrom", cert.getValidFrom().toString(),
+                    "validTo", cert.getValidTo().toString(),
+                    "revoked", cert.isRevoked()
+            ));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
