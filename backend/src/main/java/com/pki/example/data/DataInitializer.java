@@ -32,7 +32,35 @@ public class DataInitializer implements CommandLineRunner {
             userRepository.save(admin);
         }
 
+        if (userRepository.findByEmail("ca@pki.com").isEmpty()) {
+            User caUser = User.builder()
+                    .firstName("CA")
+                    .lastName("User")
+                    .email("ca@pki.com")
+                    .password(passwordEncoder.encode("Ca123!"))
+                    .organization("PKI System")
+                    .role(Role.CA_USER)
+                    .active(true)
+                    .build();
+            userRepository.save(caUser);
+        }
+
+        if (userRepository.findByEmail("ca2@pki.com").isEmpty()) {
+            User caUser2 = User.builder()
+                    .firstName("CA2")
+                    .lastName("User")
+                    .email("ca2@pki.com")
+                    .password(passwordEncoder.encode("Ca123!"))
+                    .organization("ftn")
+                    .role(Role.CA_USER)
+                    .active(true)
+                    .build();
+            userRepository.save(caUser2);
+        }
+
         String token = jwtService.generateToken("admin@pki.com", "ADMIN");
         System.out.println(">>> ADMIN TOKEN: " + token);
+        String caToken = jwtService.generateToken("ca@pki.com", "CA_USER");
+        System.out.println(">>> CA_USER TOKEN: " + caToken);
     }
 }

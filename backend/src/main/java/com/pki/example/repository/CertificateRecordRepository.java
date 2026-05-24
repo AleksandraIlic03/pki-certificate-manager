@@ -22,4 +22,5 @@ public interface CertificateRecordRepository extends JpaRepository<CertificateRe
 
     List<CertificateRecord> findByIssuerId(Long issuerId);
 
+    List<CertificateRecord> findByIssuerAndRevokedTrue(CertificateRecord issuer);
 }

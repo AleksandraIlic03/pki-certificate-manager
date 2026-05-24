@@ -1,5 +1,6 @@
 package com.pki.example.service;
 
+import com.pki.example.dto.CertificateExtensionsDto;
 import com.pki.example.dto.CertificateResponseDto;
 import com.pki.example.model.CertificateRecord;
 import com.pki.example.model.CertificateType;
@@ -20,6 +21,7 @@ public class CertificateService {
 
     private final CertificateRecordRepository certificateRecordRepository;
     private final UserRepository userRepository;
+    private final KeyStoreService keyStoreService;
 
     @Transactional(readOnly = true)
     public List<CertificateResponseDto> getCertificatesForUser(String email) {
@@ -56,7 +58,13 @@ public class CertificateService {
             throw new SecurityException("Access denied");
         }
 
-        return CertificateResponseDto.from(record);
+        CertificateExtensionsDto extensions = null;
+        try {
+            java.security.cert.X509Certificate x509 = keyStoreService.getCertificateFromPem(record);
+            extensions = keyStoreService.parseExtensions(x509);
+        } catch (Exception ignored) {}
+
+        return CertificateResponseDto.from(record, extensions);
     }
 
     private boolean canAccess(User user, CertificateRecord record) {

@@ -37,14 +37,17 @@ public class CertificateRecord {
     @Column(nullable = false)
     private LocalDateTime validTo;
 
-    @Column(nullable = false)
+    @Column
     private String keystorePath;
 
-    @Column(nullable = false)
+    @Column
     private String encryptedKeystorePassword;
 
     @Column
     private String alias;
+
+    @Column
+    private String certPemPath;
 
     @Column(nullable = false)
     private boolean revoked;
