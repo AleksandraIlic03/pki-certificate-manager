@@ -111,6 +111,8 @@ public class KeyStoreService {
                 .validFrom(toLocalDateTime(startDate))
                 .validTo(toLocalDateTime(endDate))
                 .certPemPath(pemPath)
+                .keystorePath("")
+                .encryptedKeystorePassword("")
                 .revoked(false)
                 .issuer(issuerRecord)
                 .owner(owner)
