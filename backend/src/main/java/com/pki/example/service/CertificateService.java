@@ -11,6 +11,7 @@ import com.pki.example.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.pki.example.dto.CertificateTreeNodeDto;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -111,5 +112,46 @@ public class CertificateService {
         return getChainForCaUser(caUserId).stream()
                 .map(CertificateRecord::getId)
                 .collect(Collectors.toSet());
+    }
+
+    @Transactional(readOnly = true)
+    public List<CertificateTreeNodeDto> getCertificateTree(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        List<CertificateRecord> roots;
+
+        if (user.getRole() == Role.ADMIN) {
+            roots = certificateRecordRepository.findByCertificateType(CertificateType.ROOT);
+        } else if (user.getRole() == Role.CA_USER) {
+            roots = certificateRecordRepository.findByOwnerId(user.getId())
+                    .stream()
+                    .filter(r -> r.getIssuer() == null ||
+                            !getChainIds(user.getId()).contains(r.getIssuer().getId()))
+                    .collect(Collectors.toList());
+        } else {
+            throw new SecurityException("Access denied");
+        }
+
+        return roots.stream()
+                .map(this::buildNode)
+                .collect(Collectors.toList());
+    }
+
+    private CertificateTreeNodeDto buildNode(CertificateRecord record) {
+        List<CertificateTreeNodeDto> children = certificateRecordRepository
+                .findByIssuerId(record.getId())
+                .stream()
+                .map(this::buildNode)
+                .collect(Collectors.toList());
+
+        return new CertificateTreeNodeDto(
+                record.getSerialNumber(),
+                record.getCommonName(),
+                record.getCertificateType().name(),
+                record.getValidTo().toLocalDate().toString(),
+                record.isRevoked(),
+                children
+        );
     }
 }

@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.pki.example.dto.CertificateTreeNodeDto;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -261,5 +262,18 @@ public class CertificateController {
             });
         }
         return visited;
+    }
+
+    @GetMapping("/tree")
+    public ResponseEntity<?> getCertificateTree(Authentication authentication) {
+        try {
+            List<CertificateTreeNodeDto> tree = certificateService.getCertificateTree(
+                    authentication.getName());
+            return ResponseEntity.ok(tree);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }
