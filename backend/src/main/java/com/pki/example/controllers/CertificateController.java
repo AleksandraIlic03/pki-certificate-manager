@@ -64,6 +64,11 @@ public class CertificateController {
             List<CertificateRecord> visible;
             if (user.getRole() == Role.ADMIN) {
                 visible = allCa;
+            } else if (user.getRole() == Role.USER) {
+                String userOrg = user.getOrganization();
+                visible = allCa.stream()
+                        .filter(r -> userOrg != null && userOrg.equalsIgnoreCase(r.getOrganization()))
+                        .collect(Collectors.toList());
             } else {
                 Set<Long> chainIds = getChainIds(user.getId());
                 visible = allCa.stream()
@@ -82,6 +87,26 @@ public class CertificateController {
             }).collect(Collectors.toList());
 
             return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/owner-org")
+    public ResponseEntity<?> getOwnerOrganization(@RequestParam String email,
+                                                   Authentication authentication) {
+        try {
+            User requester = userRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() -> new IllegalArgumentException("User not found"));
+            if (requester.getRole() != Role.ADMIN) {
+                return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
+            }
+            return userRepository.findByEmail(email)
+                    .map(u -> ResponseEntity.ok((Object) Map.of(
+                            "organization", u.getOrganization() != null ? u.getOrganization() : "",
+                            "role", u.getRole().name()
+                    )))
+                    .orElse(ResponseEntity.ok(Map.of()));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

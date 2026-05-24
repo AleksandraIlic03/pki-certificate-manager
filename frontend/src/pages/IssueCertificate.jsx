@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const BASE_URL = 'http://localhost:8083';
@@ -56,6 +56,8 @@ export default function IssueCertificate() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [emailSentTo, setEmailSentTo] = useState('');
+  const [orgAutoFilled, setOrgAutoFilled] = useState(false);
+  const ownerEmailTimer = useRef(null);
 
   const [form, setForm] = useState({
     certificateType: 'INTERMEDIATE',
@@ -92,6 +94,30 @@ export default function IssueCertificate() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) setCaCerts(await res.json());
+    } catch { /* ignore */ }
+  }
+
+  function handleOwnerEmailChange(email) {
+    set('ownerEmail', email);
+    setOrgAutoFilled(false);
+    if (ownerEmailTimer.current) clearTimeout(ownerEmailTimer.current);
+    if (email) {
+      ownerEmailTimer.current = setTimeout(() => fetchOwnerOrg(email), 400);
+    }
+  }
+
+  async function fetchOwnerOrg(email) {
+    if (!email || !email.includes('@')) return;
+    try {
+      const res = await fetch(`${BASE_URL}/api/certificates/owner-org?email=${encodeURIComponent(email)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.role === 'CA_USER' && data.organization) {
+        setForm(f => ({ ...f, organization: data.organization }));
+        setOrgAutoFilled(true);
+      }
     } catch { /* ignore */ }
   }
 
@@ -261,7 +287,9 @@ export default function IssueCertificate() {
 
             {form.certificateType === 'END_ENTITY' && (
               <Field label="Email korisnika *">
-                <input value={form.ownerEmail} onChange={e => set('ownerEmail', e.target.value)}
+                <input value={form.ownerEmail}
+                  onChange={e => handleOwnerEmailChange(e.target.value)}
+                  onBlur={e => fetchOwnerOrg(e.target.value)}
                   style={s.input} type="email" placeholder="korisnik@example.com" autoFocus />
               </Field>
             )}
@@ -290,7 +318,9 @@ export default function IssueCertificate() {
 
             {isAdmin && form.certificateType !== 'END_ENTITY' && (
               <Field label="Dodeli korisniku (opciono, samo admin)">
-                <input value={form.ownerEmail} onChange={e => set('ownerEmail', e.target.value)}
+                <input value={form.ownerEmail}
+                  onChange={e => handleOwnerEmailChange(e.target.value)}
+                  onBlur={e => fetchOwnerOrg(e.target.value)}
                   style={s.input} type="email" placeholder="causer@example.com" />
               </Field>
             )}
@@ -304,9 +334,11 @@ export default function IssueCertificate() {
               <input value={form.commonName} onChange={e => set('commonName', e.target.value)}
                 style={s.input} placeholder="npr. My Root CA" autoFocus />
             </Field>
-            <Field label="Organization (O)">
-              <input value={form.organization} onChange={e => set('organization', e.target.value)}
-                style={s.input} placeholder="My Company" />
+            <Field label={orgAutoFilled ? 'Organization (O) — automatski popunjeno iz profila korisnika' : 'Organization (O)'}>
+              <input value={form.organization}
+                onChange={e => { set('organization', e.target.value); setOrgAutoFilled(false); }}
+                style={{ ...s.input, borderColor: orgAutoFilled ? 'rgba(76, 175, 80, 0.6)' : undefined }}
+                placeholder="My Company" />
             </Field>
             <Field label="Organizational Unit (OU)">
               <input value={form.organizationalUnit} onChange={e => set('organizationalUnit', e.target.value)}

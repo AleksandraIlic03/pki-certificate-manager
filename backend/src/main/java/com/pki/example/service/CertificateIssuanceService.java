@@ -128,6 +128,16 @@ public class CertificateIssuanceService {
                             "User with email " + req.getOwnerEmail() + " not found"));
         }
 
+        if (owner.getRole() == Role.CA_USER
+                && owner.getOrganization() != null && !owner.getOrganization().isBlank()) {
+            if (req.getOrganization() == null || req.getOrganization().isBlank()
+                    || !req.getOrganization().equalsIgnoreCase(owner.getOrganization())) {
+                throw new IllegalArgumentException(
+                        "Certificate organization must match CA user's organization: "
+                                + owner.getOrganization());
+            }
+        }
+
         CertificateRecord record;
 
         if (certType == CertificateType.END_ENTITY) {
