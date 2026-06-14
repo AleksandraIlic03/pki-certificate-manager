@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import PrivateRoute from './components/PrivateRoute';
 import ActivationSuccess from './pages/ActivationSuccess';
 import LoginSuccess from './pages/LoginSuccess';
 import Activate from './pages/Activate';
@@ -18,20 +19,27 @@ function App() {
   return (
     <Router>
       <Routes>
+        {/* Public routes */}
         <Route path="/" element={<LoginRegister />} />
-        <Route path="/login-success" element={<LoginSuccess />} />
         <Route path="/activate" element={<Activate />} />
         <Route path="/activation-success" element={<ActivationSuccess />} />
-        <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/password-manager" element={<PasswordManager />} />
-        <Route path="/csr-upload" element={<CsrUpload />} />
-        <Route path="/certificates" element={<CertificateList />} />
-        <Route path="/issue-certificate" element={<IssueCertificate />} />
-        <Route path="/csr-management" element={<CsrManagement />} />
-        <Route path="/templates" element={<Templates />} />
-        <Route path="/2fa-setup" element={<TwoFactorSetup />} />
+
+        {/* Any authenticated user */}
+        <Route path="/login-success" element={<PrivateRoute><LoginSuccess /></PrivateRoute>} />
+        <Route path="/2fa-setup" element={<PrivateRoute><TwoFactorSetup /></PrivateRoute>} />
+        <Route path="/password-manager" element={<PrivateRoute><PasswordManager /></PrivateRoute>} />
+        <Route path="/csr-upload" element={<PrivateRoute><CsrUpload /></PrivateRoute>} />
+        <Route path="/certificates" element={<PrivateRoute><CertificateList /></PrivateRoute>} />
+
+        {/* Admin and CA users only */}
+        <Route path="/issue-certificate" element={<PrivateRoute roles={['ADMIN', 'CA_USER']}><IssueCertificate /></PrivateRoute>} />
+        <Route path="/csr-management" element={<PrivateRoute roles={['ADMIN', 'CA_USER']}><CsrManagement /></PrivateRoute>} />
+        <Route path="/templates" element={<PrivateRoute roles={['ADMIN', 'CA_USER']}><Templates /></PrivateRoute>} />
+
+        {/* Admin only */}
+        <Route path="/admin" element={<PrivateRoute roles={['ADMIN']}><AdminDashboard /></PrivateRoute>} />
       </Routes>
     </Router>
   );

@@ -21,6 +21,7 @@ public class PasswordResetService {
     private final TokenService tokenService;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final AuditLogService auditLogService;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
@@ -43,6 +44,7 @@ public class PasswordResetService {
         resetTokenRepository.save(resetToken);
 
         emailService.sendPasswordResetEmail(user.getEmail(), rawToken);
+        auditLogService.logPasswordResetRequest(user.getEmail());
     }
 
     @Transactional
@@ -66,5 +68,7 @@ public class PasswordResetService {
         User user = token.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+
+        auditLogService.logPasswordResetComplete(user.getEmail());
     }
 }

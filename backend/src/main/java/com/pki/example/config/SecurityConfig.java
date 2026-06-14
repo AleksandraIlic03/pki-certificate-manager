@@ -1,9 +1,11 @@
 package com.pki.example.config;
 
+import com.pki.example.service.AuditLogService;
 import com.pki.example.service.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -21,6 +23,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Configuration
@@ -29,6 +32,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtService jwtService;
+    private final AuditLogService auditLogService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -53,6 +57,33 @@ public class SecurityConfig {
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            auditLogService.logUnauthorizedAccess(
+                                    clientIp(request),
+                                    request.getRequestURI(),
+                                    authException.getMessage()
+                            );
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                            response.getWriter().write("{\"error\":\"Authentication required\"}");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            String actor = request.getUserPrincipal() != null
+                                    ? request.getUserPrincipal().getName()
+                                    : "UNKNOWN";
+                            auditLogService.logAccessDenied(
+                                    actor,
+                                    clientIp(request),
+                                    request.getRequestURI()
+                            );
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                            response.getWriter().write("{\"error\":\"Access denied\"}");
+                        })
+                )
                 .addFilterBefore(jwtAuthFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -76,23 +107,40 @@ public class SecurityConfig {
 
                 String token = authHeader.substring(7);
 
-                // Privremeni (2FA pending) tokeni ne smeju otvoriti zaštićene rute
-                if (jwtService.isTokenValid(token) && !jwtService.isTempToken(token)) {
-                    String email = jwtService.extractEmail(token);
-                    String role = jwtService.extractClaims(token).get("role", String.class);
-
-                    UsernamePasswordAuthenticationToken auth =
-                            new UsernamePasswordAuthenticationToken(
-                                    email,
-                                    null,
-                                    List.of(new SimpleGrantedAuthority("ROLE_" + role))
-                            );
-
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+                if (!jwtService.isTokenValid(token)) {
+                    auditLogService.logInvalidToken(clientIp(request), request.getRequestURI());
+                    chain.doFilter(request, response);
+                    return;
                 }
 
+                // Privremeni (2FA pending) tokeni ne smeju otvoriti zaštićene rute
+                if (jwtService.isTempToken(token)) {
+                    auditLogService.logInvalidToken(clientIp(request), request.getRequestURI());
+                    chain.doFilter(request, response);
+                    return;
+                }
+
+                String email = jwtService.extractEmail(token);
+                String role = jwtService.extractClaims(token).get("role", String.class);
+
+                UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(
+                                email,
+                                null,
+                                List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                        );
+
+                SecurityContextHolder.getContext().setAuthentication(auth);
                 chain.doFilter(request, response);
             }
         };
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

@@ -2,6 +2,7 @@ package com.pki.example.controllers;
 
 import com.pki.example.dto.CsrResponseDto;
 import com.pki.example.dto.CsrUploadRequest;
+import com.pki.example.service.AuditLogService;
 import com.pki.example.service.CsrService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,12 +18,14 @@ import java.util.Map;
 public class CsrController {
 
     private final CsrService csrService;
+    private final AuditLogService auditLogService;
 
     @PostMapping("/upload")
     public ResponseEntity<?> uploadCsr(Authentication authentication,
                                        @RequestBody CsrUploadRequest request) {
         try {
             CsrResponseDto response = csrService.uploadCsr(authentication.getName(), request);
+            auditLogService.logCsrUploaded(authentication.getName(), response.getId(), response.getCommonName());
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
@@ -56,6 +59,7 @@ public class CsrController {
                                         @PathVariable Long id) {
         try {
             CsrResponseDto response = csrService.approveCsr(authentication.getName(), id);
+            auditLogService.logCsrApproved(authentication.getName(), id);
             return ResponseEntity.ok(response);
         } catch (SecurityException e) {
             return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
@@ -69,6 +73,7 @@ public class CsrController {
                                        @PathVariable Long id) {
         try {
             CsrResponseDto response = csrService.rejectCsr(authentication.getName(), id);
+            auditLogService.logCsrRejected(authentication.getName(), id, "Rejected by " + authentication.getName());
             return ResponseEntity.ok(response);
         } catch (SecurityException e) {
             return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
