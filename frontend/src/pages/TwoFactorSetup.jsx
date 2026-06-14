@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { FaShieldAlt, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
 
-const API = 'http://localhost:8083/api/auth/2fa';
+const API = 'https://localhost:8443/api/auth/2fa';
 
 const TwoFactorSetup = () => {
     const navigate = useNavigate();

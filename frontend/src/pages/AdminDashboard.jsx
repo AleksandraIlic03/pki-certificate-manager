@@ -21,7 +21,7 @@ export default function AdminDashboard() {
 
   const checkExistingRoot = async () => {
     try {
-      const response = await fetch('http://localhost:8083/api/certificates/root', {
+      const response = await fetch('https://localhost:8443/api/certificates/root', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -39,7 +39,7 @@ export default function AdminDashboard() {
     setMessage('');
     setError('');
     try {
-      const response = await fetch('http://localhost:8083/api/certificates/root', {
+      const response = await fetch('https://localhost:8443/api/certificates/root', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` }
       });

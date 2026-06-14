@@ -107,7 +107,7 @@ const LoginRegister = () => {
         setLoginLoading(true);
 
         try {
-            const response = await fetch('http://localhost:8083/api/auth/login', {
+            const response = await fetch('https://localhost:8443/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -161,7 +161,7 @@ const LoginRegister = () => {
         setTotpLoading(true);
 
         try {
-            const response = await fetch('http://localhost:8083/api/auth/2fa/login', {
+            const response = await fetch('https://localhost:8443/api/auth/2fa/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ tempToken, code: totpCode })
@@ -209,7 +209,7 @@ const LoginRegister = () => {
         setRegisterLoading(true);
 
         try {
-            const response = await fetch('http://localhost:8083/api/auth/register', {
+            const response = await fetch('https://localhost:8443/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
