@@ -37,8 +37,8 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final AuditLogService auditLogService;
 
-    @Value("${keycloak.issuer-uri}")
-    private String keycloakIssuerUri;
+    @Value("${keycloak.jwks-uri}")
+    private String keycloakJwksUri;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -48,7 +48,7 @@ public class SecurityConfig {
     @Bean
     public JwtDecoder keycloakJwtDecoder() {
         return NimbusJwtDecoder
-                .withJwkSetUri(keycloakIssuerUri + "/protocol/openid-connect/certs")
+                .withJwkSetUri(keycloakJwksUri)
                 .build();
     }
 

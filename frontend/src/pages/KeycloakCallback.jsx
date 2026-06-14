@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const KeycloakCallback = () => {
@@ -37,7 +37,7 @@ const KeycloakCallback = () => {
                 });
 
                 const response = await fetch(
-                    'http://localhost:8080/realms/bsep/protocol/openid-connect/token',
+                    'https://localhost:9443/realms/bsep/protocol/openid-connect/token',
                     {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReCAPTCHA from 'react-google-recaptcha';
 import './LoginRegister.css';
@@ -121,13 +121,13 @@ const LoginRegister = () => {
 
             if (response.ok) {
                 if (data.requires2FA) {
-                    // Korisnik ima 2FA — prikaži TOTP unos
+                    // Korisnik ima 2FA â€” prikaÅ¾i TOTP unos
                     setTempToken(data.tempToken);
                     setTwoFactorRequired(true);
                     setLoginData({ email: '', password: '' });
                     setLoginCaptchaToken(null);
                 } else {
-                    // Login bez 2FA — preusmeri na setup stranicu
+                    // Login bez 2FA â€” preusmeri na setup stranicu
                     localStorage.setItem('authToken', data.token);
                     localStorage.setItem('userEmail', data.email);
                     localStorage.setItem('userRole', data.role);
@@ -210,7 +210,7 @@ const LoginRegister = () => {
             code_challenge_method: 'S256',
         });
 
-        window.location.href = `http://localhost:8080/realms/bsep/protocol/openid-connect/auth?${params}`;
+        window.location.href = `https://localhost:9443/realms/bsep/protocol/openid-connect/auth?${params}`;
     };
 
     const handleCancelTotp = () => {
@@ -262,7 +262,7 @@ const LoginRegister = () => {
         }
     };
 
-    // ── 2FA korak ────────────────────────────────────────────────────────────
+    // â”€â”€ 2FA korak â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if (twoFactorRequired) {
         return (
             <div className="wrapper" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
@@ -305,7 +305,7 @@ const LoginRegister = () => {
     return (
         <>
             {loginMessage && <p className={`message ${loginMessage.includes('Error') ? 'error' : 'success'}`}>{loginMessage}</p>}
-            {registerMessage && <p className={`message ${registerMessage.includes('Greška') ? 'error' : 'success'}`}>{registerMessage}</p>}
+            {registerMessage && <p className={`message ${registerMessage.includes('GreÅ¡ka') ? 'error' : 'success'}`}>{registerMessage}</p>}
 
             <div className={`wrapper ${action}`}>
                 <div className='form-box login'>
