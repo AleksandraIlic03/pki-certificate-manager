@@ -4,11 +4,13 @@ import com.pki.example.dto.PasswordEntryRequest;
 import com.pki.example.dto.PasswordEntryResponse;
 import com.pki.example.dto.PasswordShareRequest;
 import com.pki.example.dto.PasswordShareResponse;
+import com.pki.example.dto.RegisterPublicKeyRequest;
 import com.pki.example.service.PasswordManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import javax.validation.Valid;
 
 import java.util.List;
 import java.util.Map;
@@ -22,7 +24,7 @@ public class PasswordManagerController {
 
     @PostMapping
     public ResponseEntity<?> saveEntry(Authentication authentication,
-                                       @RequestBody PasswordEntryRequest request) {
+                                       @Valid @RequestBody PasswordEntryRequest request) {
         try {
             PasswordEntryResponse response = passwordManagerService.save(authentication.getName(), request);
             return ResponseEntity.ok(response);
@@ -53,9 +55,9 @@ public class PasswordManagerController {
 
     @PostMapping("/register-public-key")
     public ResponseEntity<?> registerPublicKey(Authentication authentication,
-                                               @RequestBody Map<String, String> body) {
+                                               @Valid @RequestBody RegisterPublicKeyRequest body) {
         try {
-            passwordManagerService.registerPublicKey(authentication.getName(), body.get("publicKeyPem"));
+            passwordManagerService.registerPublicKey(authentication.getName(), body.getPublicKeyPem());
             return ResponseEntity.ok(Map.of("message", "Public key registered"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
@@ -75,7 +77,7 @@ public class PasswordManagerController {
     @PostMapping("/{id}/share")
     public ResponseEntity<?> shareEntry(Authentication authentication,
                                         @PathVariable Long id,
-                                        @RequestBody PasswordShareRequest request) {
+                                        @Valid @RequestBody PasswordShareRequest request) {
         try {
             passwordManagerService.share(authentication.getName(), id, request);
             return ResponseEntity.ok(Map.of("message", "Password shared successfully"));

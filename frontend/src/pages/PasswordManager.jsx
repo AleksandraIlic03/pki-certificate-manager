@@ -239,10 +239,12 @@ export default function PasswordManager() {
               <form onSubmit={handleShare} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <input
                   style={s.input}
+                  type="email"
                   placeholder="Recipient email"
                   value={shareEmail}
                   onChange={e => setShareEmail(e.target.value)}
                   required
+                  maxLength={255}
                 />
                 <label style={s.fileLabel}>
                   Your private key (to decrypt):
@@ -272,11 +274,11 @@ export default function PasswordManager() {
           <h3 style={s.cardTitle}>Add New Entry</h3>
           <form onSubmit={handleSave} style={s.form}>
             <input style={s.input} placeholder="Site name" value={form.siteName}
-              onChange={e => setForm({ ...form, siteName: e.target.value })} required />
+              onChange={e => setForm({ ...form, siteName: e.target.value })} required maxLength={255} />
             <input style={s.input} placeholder="Username / email" value={form.username}
-              onChange={e => setForm({ ...form, username: e.target.value })} required />
+              onChange={e => setForm({ ...form, username: e.target.value })} required maxLength={255} />
             <input style={s.input} type="password" placeholder="Password to encrypt" value={form.password}
-              onChange={e => setForm({ ...form, password: e.target.value })} required />
+              onChange={e => setForm({ ...form, password: e.target.value })} required maxLength={256} />
             <div style={s.fileRow}>
               <label style={s.fileLabel}>
                 Public Key:

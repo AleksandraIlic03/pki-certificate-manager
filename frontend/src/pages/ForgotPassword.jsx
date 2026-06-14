@@ -47,6 +47,7 @@ export default function ForgotPassword() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              maxLength={255}
             />
             <FaEnvelope className="icon" />
           </div>

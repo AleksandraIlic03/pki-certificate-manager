@@ -295,6 +295,7 @@ const LoginRegister = () => {
                                 value={loginData.email}
                                 onChange={handleLoginChange}
                                 required
+                                maxLength={255}
                             />
                             <FaEnvelope className='icon' />
                         </div>
@@ -308,6 +309,7 @@ const LoginRegister = () => {
                                 value={loginData.password}
                                 onChange={handleLoginChange}
                                 required
+                                maxLength={64}
                             />
                             <FaLock className='icon' />
                         </div>
@@ -341,38 +343,38 @@ const LoginRegister = () => {
                         <h1>Registration</h1>
 
                         <div className='input-box'>
-                            <input type="text" name="firstName" placeholder='FirstName' value={registerData.firstName} onChange={handleRegisterChange} required />
+                            <input type="text" name="firstName" placeholder='FirstName' value={registerData.firstName} onChange={handleRegisterChange} required maxLength={100} />
                             <FaUser className='icon' />
                         </div>
                         {registerErrors.firstName && <p className='error-message'>{registerErrors.firstName}</p>}
 
                         <div className='input-box'>
-                            <input type="text" name="lastName" placeholder='LastName' value={registerData.lastName} onChange={handleRegisterChange} required />
+                            <input type="text" name="lastName" placeholder='LastName' value={registerData.lastName} onChange={handleRegisterChange} required maxLength={100} />
                             <FaUser className='icon' />
                         </div>
                         {registerErrors.lastName && <p className='error-message'>{registerErrors.lastName}</p>}
 
                         <div className='input-box'>
-                            <input type="email" name="email" placeholder='Email' value={registerData.email} onChange={handleRegisterChange} required />
+                            <input type="email" name="email" placeholder='Email' value={registerData.email} onChange={handleRegisterChange} required maxLength={255} />
                             <FaEnvelope className='icon' />
                         </div>
                         {registerErrors.email && <p className='error-message'>{registerErrors.email}</p>}
 
                         <div className='input-box'>
-                            <input type="text" name="organization" placeholder='Organization' value={registerData.organization} onChange={handleRegisterChange} required />
+                            <input type="text" name="organization" placeholder='Organization' value={registerData.organization} onChange={handleRegisterChange} required maxLength={255} />
                             <FaBuilding className='icon' />
                         </div>
                         {registerErrors.organization && <p className='error-message'>{registerErrors.organization}</p>}
 
                         <div className='input-box'>
-                            <input type="password" name="password" placeholder='Password' value={registerData.password} onChange={handleRegisterChange} required />
+                            <input type="password" name="password" placeholder='Password' value={registerData.password} onChange={handleRegisterChange} required maxLength={64} />
                             <FaLock className='icon' />
                         </div>
                         <PasswordStrengthIndicator password={registerData.password} />
                         {registerErrors.password && <p className='error-message'>{registerErrors.password}</p>}
 
                         <div className='input-box'>
-                            <input type="password" name="confirmPassword" placeholder='Confirm Password' value={registerData.confirmPassword} onChange={handleRegisterChange} required />
+                            <input type="password" name="confirmPassword" placeholder='Confirm Password' value={registerData.confirmPassword} onChange={handleRegisterChange} required maxLength={64} />
                             <FaLock className='icon' />
                         </div>
                         {registerErrors.confirmPassword && <p className='error-message'>{registerErrors.confirmPassword}</p>}

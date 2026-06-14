@@ -80,6 +80,7 @@ export default function ResetPassword() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
+              maxLength={64}
             />
             <FaLock className="icon" />
           </div>
@@ -92,6 +93,7 @@ export default function ResetPassword() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
+              maxLength={64}
             />
             <FaLock className="icon" />
           </div>
