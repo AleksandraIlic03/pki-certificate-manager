@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import javax.validation.Valid;
 
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,7 @@ public class CsrController {
 
     @PostMapping("/upload")
     public ResponseEntity<?> uploadCsr(Authentication authentication,
-                                       @RequestBody CsrUploadRequest request) {
+                                       @Valid @RequestBody CsrUploadRequest request) {
         try {
             CsrResponseDto response = csrService.uploadCsr(authentication.getName(), request);
             return ResponseEntity.ok(response);

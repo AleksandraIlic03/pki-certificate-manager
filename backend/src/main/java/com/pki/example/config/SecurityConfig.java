@@ -41,6 +41,25 @@ public class SecurityConfig {
                 .cors()
                 .and()
                 .csrf(csrf -> csrf.disable())
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; " +
+                                "script-src 'self'; " +
+                                "style-src 'self' 'unsafe-inline'; " +
+                                "img-src 'self' data:; " +
+                                "font-src 'self'; " +
+                                "object-src 'none'; " +
+                                "frame-ancestors 'none'; " +
+                                "base-uri 'self'; " +
+                                "form-action 'self'"
+                        ))
+                        .frameOptions().deny()
+                        .contentTypeOptions()
+                        .and()
+                        .httpStrictTransportSecurity()
+                                .maxAgeInSeconds(31536000)
+                                .includeSubDomains(true)
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 new AntPathRequestMatcher("/api/auth/register"),

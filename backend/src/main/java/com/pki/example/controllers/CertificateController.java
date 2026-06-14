@@ -19,7 +19,10 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import javax.validation.Valid;
+import javax.validation.constraints.Size;
 import com.pki.example.dto.CertificateTreeNodeDto;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -29,6 +32,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/certificates")
 @RequiredArgsConstructor
+@Validated
 public class CertificateController {
 
     private final UserRepository userRepository;
@@ -39,7 +43,7 @@ public class CertificateController {
 
     @PostMapping("/issue")
     public ResponseEntity<?> issueCertificate(Authentication authentication,
-                                               @RequestBody IssueCertificateRequest request) {
+                                               @Valid @RequestBody IssueCertificateRequest request) {
         try {
             IssuanceResultDto result = certificateIssuanceService.issueCertificate(
                     authentication.getName(), request);
@@ -186,7 +190,7 @@ public class CertificateController {
     }
 
     @GetMapping("/{serialNumber}/download")
-    public ResponseEntity<?> downloadCertificate(@PathVariable String serialNumber,
+    public ResponseEntity<?> downloadCertificate(@PathVariable @Size(max = 100) String serialNumber,
                                                   Authentication authentication) {
         try {
             User user = userRepository.findByEmail(authentication.getName())
@@ -228,7 +232,7 @@ public class CertificateController {
     }
 
     @GetMapping("/{serialNumber}")
-    public ResponseEntity<?> getCertificateBySerial(@PathVariable String serialNumber,
+    public ResponseEntity<?> getCertificateBySerial(@PathVariable @Size(max = 100) String serialNumber,
                                                      Authentication authentication) {
         try {
             CertificateResponseDto cert = certificateService.getCertificateBySerial(
@@ -266,8 +270,8 @@ public class CertificateController {
     }
 
     @PostMapping("/{serialNumber}/revoke")
-    public ResponseEntity<?> revokeCertificate(@PathVariable String serialNumber,
-                                                @RequestBody RevokeCertificateRequest request,
+    public ResponseEntity<?> revokeCertificate(@PathVariable @Size(max = 100) String serialNumber,
+                                                @Valid @RequestBody RevokeCertificateRequest request,
                                                 Authentication authentication) {
         try {
             certificateService.revokeCertificate(authentication.getName(), serialNumber, request.getReason());
