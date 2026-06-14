@@ -19,6 +19,8 @@ public class CertificateResponseDto {
     private LocalDateTime validFrom;
     private LocalDateTime validTo;
     private boolean revoked;
+    private String revocationReason;
+    private LocalDateTime revokedAt;
     private String issuerSerialNumber;
     private String issuerCommonName;
     private String ownerEmail;
@@ -40,6 +42,8 @@ public class CertificateResponseDto {
                 .validFrom(record.getValidFrom())
                 .validTo(record.getValidTo())
                 .revoked(record.isRevoked())
+                .revocationReason(record.getRevocationReason())
+                .revokedAt(record.getRevokedAt())
                 .issuerSerialNumber(record.getIssuer() != null ? record.getIssuer().getSerialNumber() : null)
                 .issuerCommonName(record.getIssuer() != null ? record.getIssuer().getCommonName() : null)
                 .ownerEmail(record.getOwner() != null ? record.getOwner().getEmail() : null)
