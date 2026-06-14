@@ -3,6 +3,7 @@ package com.pki.example.config;
 import com.pki.example.service.AuditLogService;
 import com.pki.example.service.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -13,6 +14,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
@@ -34,9 +37,19 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final AuditLogService auditLogService;
 
+    @Value("${keycloak.issuer-uri}")
+    private String keycloakIssuerUri;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    public JwtDecoder keycloakJwtDecoder() {
+        return NimbusJwtDecoder
+                .withJwkSetUri(keycloakIssuerUri + "/protocol/openid-connect/certs")
+                .build();
     }
 
     @Bean
@@ -107,13 +120,19 @@ public class SecurityConfig {
 
                 String token = authHeader.substring(7);
 
+                // Prvo pokušaj kao Keycloak token
+                if (tryKeycloakAuth(token, request)) {
+                    chain.doFilter(request, response);
+                    return;
+                }
+
+                // Zatim pokušaj kao naš custom JWT
                 if (!jwtService.isTokenValid(token)) {
                     auditLogService.logInvalidToken(clientIp(request), request.getRequestURI());
                     chain.doFilter(request, response);
                     return;
                 }
 
-                // Privremeni (2FA pending) tokeni ne smeju otvoriti zaštićene rute
                 if (jwtService.isTempToken(token)) {
                     auditLogService.logInvalidToken(clientIp(request), request.getRequestURI());
                     chain.doFilter(request, response);
@@ -132,6 +151,29 @@ public class SecurityConfig {
 
                 SecurityContextHolder.getContext().setAuthentication(auth);
                 chain.doFilter(request, response);
+            }
+
+            private boolean tryKeycloakAuth(String token, HttpServletRequest request) {
+                try {
+                    org.springframework.security.oauth2.jwt.Jwt jwt =
+                            keycloakJwtDecoder().decode(token);
+
+                    String email = jwt.getClaimAsString("email");
+                    if (email == null) email = jwt.getClaimAsString("preferred_username");
+
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(
+                                    email,
+                                    null,
+                                    List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                            );
+
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                    auditLogService.logLoginSuccess(email + " [keycloak]");
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
             }
         };
     }

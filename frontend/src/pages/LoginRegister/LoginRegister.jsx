@@ -188,6 +188,31 @@ const LoginRegister = () => {
         }
     };
 
+    const handleKeycloakLogin = async () => {
+        const array = new Uint8Array(32);
+        window.crypto.getRandomValues(array);
+        const codeVerifier = btoa(String.fromCharCode(...array))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+        const data = new TextEncoder().encode(codeVerifier);
+        const digest = await window.crypto.subtle.digest('SHA-256', data);
+        const codeChallenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+        sessionStorage.setItem('pkce_verifier', codeVerifier);
+
+        const params = new URLSearchParams({
+            client_id: 'pki-frontend',
+            redirect_uri: 'https://localhost:3000/keycloak-callback',
+            response_type: 'code',
+            scope: 'openid email profile',
+            code_challenge: codeChallenge,
+            code_challenge_method: 'S256',
+        });
+
+        window.location.href = `http://localhost:8080/realms/bsep/protocol/openid-connect/auth?${params}`;
+    };
+
     const handleCancelTotp = () => {
         setTwoFactorRequired(false);
         setTempToken(null);
@@ -328,6 +353,16 @@ const LoginRegister = () => {
 
                         <button type="submit" disabled={loginLoading || !loginCaptchaToken}>
                             {loginLoading ? 'Loading...' : 'Login'}
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', margin: '12px 0', gap: '8px' }}>
+                            <hr style={{ flex: 1, borderColor: '#444' }} />
+                            <span style={{ color: '#aaa', fontSize: '0.85rem' }}>or</span>
+                            <hr style={{ flex: 1, borderColor: '#444' }} />
+                        </div>
+
+                        <button type="button" onClick={handleKeycloakLogin} style={{ background: '#0066cc' }}>
+                            Login with Keycloak
                         </button>
 
                         <div className="register-link">

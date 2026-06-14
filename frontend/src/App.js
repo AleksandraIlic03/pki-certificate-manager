@@ -14,6 +14,7 @@ import IssueCertificate from './pages/IssueCertificate';
 import CsrManagement from './pages/CsrManagement';
 import Templates from './pages/Templates';
 import TwoFactorSetup from './pages/TwoFactorSetup';
+import KeycloakCallback from './pages/KeycloakCallback';
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
         <Route path="/activation-success" element={<ActivationSuccess />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/keycloak-callback" element={<KeycloakCallback />} />
 
         {/* Any authenticated user */}
         <Route path="/login-success" element={<PrivateRoute><LoginSuccess /></PrivateRoute>} />
