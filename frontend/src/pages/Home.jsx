@@ -5,7 +5,7 @@ export default function Home() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    fetch('http://localhost:8083/api/hello')
+    fetch('https://localhost:8443/api/hello')
       .then(res => res.text())
       .then(data => setMessage(data))
       .catch(err => console.error(err));

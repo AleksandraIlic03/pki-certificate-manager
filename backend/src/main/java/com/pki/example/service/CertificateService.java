@@ -9,13 +9,16 @@ import com.pki.example.model.User;
 import com.pki.example.repository.CertificateRecordRepository;
 import com.pki.example.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.pki.example.dto.CertificateTreeNodeDto;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CertificateService {
@@ -66,6 +69,54 @@ public class CertificateService {
         } catch (Exception ignored) {}
 
         return CertificateResponseDto.from(record, extensions);
+    }
+
+    private static final Set<String> VALID_REVOCATION_REASONS = Set.of(
+            "UNSPECIFIED", "KEY_COMPROMISE", "CA_COMPROMISE", "AFFILIATION_CHANGED",
+            "SUPERSEDED", "CESSATION_OF_OPERATION", "CERTIFICATE_HOLD",
+            "PRIVILEGE_WITHDRAWN", "AA_COMPROMISE"
+    );
+
+    @Transactional
+    public void revokeCertificate(String email, String serialNumber, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Revocation reason is required");
+        }
+        if (!VALID_REVOCATION_REASONS.contains(reason.toUpperCase())) {
+            throw new IllegalArgumentException("Invalid X.509 revocation reason: " + reason);
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        CertificateRecord record = certificateRecordRepository.findBySerialNumber(serialNumber)
+                .orElseThrow(() -> new IllegalArgumentException("Certificate not found"));
+
+        if (record.isRevoked()) {
+            throw new IllegalArgumentException("Certificate is already revoked");
+        }
+
+        if (!canRevoke(user, record)) {
+            throw new SecurityException("Access denied");
+        }
+
+        log.info("Revoking certificate serial={} reason={} by user={}", serialNumber, reason, email);
+        record.setRevoked(true);
+        record.setRevocationReason(reason);
+        record.setRevokedAt(LocalDateTime.now());
+        CertificateRecord saved = certificateRecordRepository.save(record);
+        certificateRecordRepository.flush();
+        log.info("Revoke saved: id={} revoked={} reason={}", saved.getId(), saved.isRevoked(), saved.getRevocationReason());
+    }
+
+    private boolean canRevoke(User user, CertificateRecord record) {
+        if (user.getRole() == Role.ADMIN) return true;
+        if (user.getRole() == Role.CA_USER) {
+            return getChainIds(user.getId()).contains(record.getId());
+        }
+        return record.getOwner() != null
+                && record.getOwner().getId().equals(user.getId())
+                && record.getCertificateType() == CertificateType.END_ENTITY;
     }
 
     private boolean canAccess(User user, CertificateRecord record) {

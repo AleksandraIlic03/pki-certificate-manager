@@ -3,6 +3,7 @@ package com.pki.example.service;
 import com.pki.example.model.CertificateRecord;
 import com.pki.example.repository.CertificateRecordRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.cert.X509CRLHolder;
 import org.bouncycastle.cert.X509v2CRLBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509v2CRLBuilder;
@@ -15,9 +16,11 @@ import java.math.BigInteger;
 import java.security.PrivateKey;
 import java.security.Security;
 import java.security.cert.X509Certificate;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CrlService {
@@ -33,6 +36,10 @@ public class CrlService {
         CertificateRecord issuerRecord = certRepo.findBySerialNumber(issuerSerialNumber)
                 .orElseThrow(() -> new IllegalArgumentException("Issuer not found: " + issuerSerialNumber));
 
+        if (issuerRecord.getKeystorePath() == null || issuerRecord.getKeystorePath().isBlank()) {
+            throw new IllegalArgumentException("Serial " + issuerSerialNumber + " is not a CA certificate — use the issuer's serial number");
+        }
+
         PrivateKey issuerPrivKey = keyStoreService.getPrivateKey(issuerRecord);
         X509Certificate issuerCert = keyStoreService.getCertificate(issuerRecord);
 
@@ -43,10 +50,14 @@ public class CrlService {
                 issuerCert.getSubjectX500Principal(), now);
         crlBuilder.setNextUpdate(nextUpdate);
 
-        List<CertificateRecord> revoked = certRepo.findByIssuerAndRevokedTrue(issuerRecord);
+        List<CertificateRecord> revoked = certRepo.findRevokedByIssuerId(issuerRecord.getId());
+        log.info("CRL for issuer serial={} id={}: {} revoked cert(s)", issuerSerialNumber, issuerRecord.getId(), revoked.size());
         for (CertificateRecord r : revoked) {
-            crlBuilder.addCRLEntry(new BigInteger(r.getSerialNumber()), now,
-                    org.bouncycastle.asn1.x509.CRLReason.unspecified);
+            Date revocationDate = r.getRevokedAt() != null
+                    ? Date.from(r.getRevokedAt().atZone(ZoneId.systemDefault()).toInstant())
+                    : now;
+            crlBuilder.addCRLEntry(new BigInteger(r.getSerialNumber()), revocationDate,
+                    toReasonCode(r.getRevocationReason()));
         }
 
         ContentSigner signer = new JcaContentSignerBuilder("SHA256WithRSAEncryption")
@@ -55,5 +66,20 @@ public class CrlService {
 
         X509CRLHolder crlHolder = crlBuilder.build(signer);
         return crlHolder.getEncoded();
+    }
+
+    private int toReasonCode(String reason) {
+        if (reason == null) return org.bouncycastle.asn1.x509.CRLReason.unspecified;
+        switch (reason.toUpperCase()) {
+            case "KEY_COMPROMISE":          return org.bouncycastle.asn1.x509.CRLReason.keyCompromise;
+            case "CA_COMPROMISE":           return org.bouncycastle.asn1.x509.CRLReason.cACompromise;
+            case "AFFILIATION_CHANGED":     return org.bouncycastle.asn1.x509.CRLReason.affiliationChanged;
+            case "SUPERSEDED":              return org.bouncycastle.asn1.x509.CRLReason.superseded;
+            case "CESSATION_OF_OPERATION":  return org.bouncycastle.asn1.x509.CRLReason.cessationOfOperation;
+            case "CERTIFICATE_HOLD":        return org.bouncycastle.asn1.x509.CRLReason.certificateHold;
+            case "PRIVILEGE_WITHDRAWN":     return org.bouncycastle.asn1.x509.CRLReason.privilegeWithdrawn;
+            case "AA_COMPROMISE":           return org.bouncycastle.asn1.x509.CRLReason.aACompromise;
+            default:                        return org.bouncycastle.asn1.x509.CRLReason.unspecified;
+        }
     }
 }

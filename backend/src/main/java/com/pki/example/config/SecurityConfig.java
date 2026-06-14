@@ -46,8 +46,10 @@ public class SecurityConfig {
                                 new AntPathRequestMatcher("/api/auth/register"),
                                 new AntPathRequestMatcher("/api/auth/activate"),
                                 new AntPathRequestMatcher("/api/auth/login"),
+                                new AntPathRequestMatcher("/api/auth/2fa/login"),
                                 new AntPathRequestMatcher("/api/auth/forgot-password"),
-                                new AntPathRequestMatcher("/api/auth/reset-password")
+                                new AntPathRequestMatcher("/api/auth/reset-password"),
+                                new AntPathRequestMatcher("/api/crl/**")
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
@@ -74,7 +76,8 @@ public class SecurityConfig {
 
                 String token = authHeader.substring(7);
 
-                if (jwtService.isTokenValid(token)) {
+                // Privremeni (2FA pending) tokeni ne smeju otvoriti zaštićene rute
+                if (jwtService.isTokenValid(token) && !jwtService.isTempToken(token)) {
                     String email = jwtService.extractEmail(token);
                     String role = jwtService.extractClaims(token).get("role", String.class);
 

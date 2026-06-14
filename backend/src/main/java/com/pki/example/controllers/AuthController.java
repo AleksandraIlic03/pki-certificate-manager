@@ -1,16 +1,13 @@
 package com.pki.example.controllers;
 
-import com.pki.example.dto.LoginRequest;
-import com.pki.example.dto.LoginResponse;
-import com.pki.example.dto.RegisterRequest;
+import com.pki.example.dto.*;
 import com.pki.example.service.AuthService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.net.URI;
 import java.util.Map;
 
 @RestController
@@ -20,18 +17,12 @@ public class AuthController {
 
     private final AuthService authService;
 
-    // POST /api/auth/register
-    // Validiramo input, kreiramo korisnika, šaljemo aktivacioni email
     @PostMapping("/register")
     public ResponseEntity<Map<String, String>> register(@RequestBody RegisterRequest request) {
         authService.register(request);
-        return ResponseEntity.ok(Map.of(
-                "message", "Check your email to activate your account."
-        ));
+        return ResponseEntity.ok(Map.of("message", "Check your email to activate your account."));
     }
 
-    // GET /api/auth/activate?token=RAW_TOKEN
-    // Aktivira nalog ako je token validan, neiskorišćen i nije istekao.
     @GetMapping("/activate")
     public ResponseEntity<Map<String, String>> activate(@RequestParam String token) {
         String decodedToken = java.net.URLDecoder.decode(token, java.nio.charset.StandardCharsets.UTF_8);
@@ -43,5 +34,45 @@ public class AuthController {
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse response = authService.login(request);
         return ResponseEntity.ok(response);
+    }
+
+
+    // Korak 1 login (public): verifikuje TOTP kod + temp token, vraća pravi JWT
+    @PostMapping("/2fa/login")
+    public ResponseEntity<LoginResponse> totpLogin(@Valid @RequestBody TotpLoginRequest request) {
+        LoginResponse response = authService.verifyTotpAndLogin(request);
+        return ResponseEntity.ok(response);
+    }
+
+    // Setup: inicira TOTP setup i vraća QR kod URL (zahteva autentikaciju)
+    @PostMapping("/2fa/setup")
+    public ResponseEntity<TotpSetupResponse> setup2fa(@AuthenticationPrincipal String email) {
+        TotpSetupResponse response = authService.initiate2faSetup(email);
+        return ResponseEntity.ok(response);
+    }
+
+    // Enable: potvrdjuje setup unosom prvog koda (zahteva autentikaciju)
+    @PostMapping("/2fa/enable")
+    public ResponseEntity<Map<String, String>> enable2fa(
+            @AuthenticationPrincipal String email,
+            @Valid @RequestBody TotpCodeRequest request) {
+        authService.enable2fa(email, request.getCode());
+        return ResponseEntity.ok(Map.of("message", "2FA has been enabled successfully."));
+    }
+
+    // Disable: isključuje 2FA nakon verifikacije koda (zahteva autentikaciju)
+    @PostMapping("/2fa/disable")
+    public ResponseEntity<Map<String, String>> disable2fa(
+            @AuthenticationPrincipal String email,
+            @Valid @RequestBody TotpCodeRequest request) {
+        authService.disable2fa(email, request.getCode());
+        return ResponseEntity.ok(Map.of("message", "2FA has been disabled successfully."));
+    }
+
+    // Status: vraća da li je 2FA uključen (zahteva autentikaciju)
+    @GetMapping("/2fa/status")
+    public ResponseEntity<Map<String, Boolean>> status2fa(@AuthenticationPrincipal String email) {
+        boolean enabled = authService.get2faStatus(email);
+        return ResponseEntity.ok(Map.of("enabled", enabled));
     }
 }

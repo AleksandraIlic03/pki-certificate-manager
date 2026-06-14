@@ -12,6 +12,7 @@ import CertificateList from './pages/CertificateList';
 import IssueCertificate from './pages/IssueCertificate';
 import CsrManagement from './pages/CsrManagement';
 import Templates from './pages/Templates';
+import TwoFactorSetup from './pages/TwoFactorSetup';
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
         <Route path="/issue-certificate" element={<IssueCertificate />} />
         <Route path="/csr-management" element={<CsrManagement />} />
         <Route path="/templates" element={<Templates />} />
+        <Route path="/2fa-setup" element={<TwoFactorSetup />} />
       </Routes>
     </Router>
   );

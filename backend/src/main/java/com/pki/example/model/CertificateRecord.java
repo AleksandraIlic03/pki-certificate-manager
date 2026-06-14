@@ -52,6 +52,12 @@ public class CertificateRecord {
     @Column(nullable = false)
     private boolean revoked;
 
+    @Column
+    private String revocationReason;
+
+    @Column
+    private LocalDateTime revokedAt;
+
     @ManyToOne
     @JoinColumn(name = "issuer_id")
     private CertificateRecord issuer;

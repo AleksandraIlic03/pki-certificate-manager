@@ -18,7 +18,7 @@ export default function Activate() {
     const activateAccount = async () => {
       try {
         const response = await fetch(
-          `http://localhost:8083/api/auth/activate?token=${encodeURIComponent(token)}`,
+          `https://localhost:8443/api/auth/activate?token=${encodeURIComponent(token)}`,
           {
             method: 'GET'
           }

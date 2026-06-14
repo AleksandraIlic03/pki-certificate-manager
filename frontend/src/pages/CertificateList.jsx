@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const BASE_URL = 'http://localhost:8083';
+const BASE_URL = 'https://localhost:8443';
 const PAGE_SIZE = 4;
 
 export default function CertificateList() {
@@ -16,6 +16,9 @@ export default function CertificateList() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
   const [page, setPage] = useState(0);
+  const [revokeModal, setRevokeModal] = useState(null); // { serialNumber, commonName }
+  const [revokeReason, setRevokeReason] = useState('UNSPECIFIED');
+  const [revokeError, setRevokeError] = useState('');
 
   useEffect(() => {
     if (!token) { navigate('/'); return; }
@@ -109,6 +112,30 @@ export default function CertificateList() {
     } catch { alert('Greška pri preuzimanju sertifikata.'); }
   }
 
+  function openRevokeModal(serialNumber, commonName) {
+    setRevokeReason('UNSPECIFIED');
+    setRevokeError('');
+    setRevokeModal({ serialNumber, commonName });
+  }
+
+  async function confirmRevoke() {
+    if (!revokeModal) return;
+    try {
+      const res = await fetch(`${BASE_URL}/api/certificates/${revokeModal.serialNumber}/revoke`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: revokeReason }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setRevokeError(data.error || 'Greška pri povlačenju.'); return; }
+      setRevokeModal(null);
+      fetchCertificates();
+      if (userRole === 'CA_USER' || userRole === 'ADMIN') fetchTree();
+    } catch {
+      setRevokeError('Greška pri komunikaciji sa serverom.');
+    }
+  }
+
   if (loading) return null;
 
   const containerStyle = {
@@ -177,7 +204,7 @@ export default function CertificateList() {
           treeData.length === 0
             ? <p style={{ color: 'rgba(255,255,255,0.7)', textAlign: 'center', fontStyle: 'italic', padding: '20px' }}>Nema sertifikata u lancu.</p>
             : treeData.map(node => (
-                <TreeNode key={node.serialNumber} node={node} depth={0} onDownload={downloadCert} />
+                <TreeNode key={node.serialNumber} node={node} depth={0} onDownload={downloadCert} onRevoke={openRevokeModal} />
               ))
         ) : (
           <>
@@ -196,7 +223,7 @@ export default function CertificateList() {
             {paginated.map(cert => (
               <CertCard key={cert.serialNumber} cert={cert} userRole={userRole}
                 statusLabel={statusLabel} statusColor={statusColor}
-                formatDate={formatDate} onDownload={downloadCert} />
+                formatDate={formatDate} onDownload={downloadCert} onRevoke={openRevokeModal} />
             ))}
 
             {totalPages > 1 && (
@@ -209,11 +236,64 @@ export default function CertificateList() {
           </>
         )}
       </div>
+
+      {revokeModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+        }}>
+          <div style={{
+            background: '#1a1a2e', border: '2px solid rgba(255,255,255,.15)',
+            borderRadius: '12px', padding: '32px', width: '420px', maxWidth: '90vw',
+            color: '#fff', fontFamily: "'Poppins', sans-serif",
+          }}>
+            <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>Povlačenje sertifikata</h2>
+            <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.7)', marginBottom: '20px' }}>
+              {revokeModal.commonName} &nbsp;·&nbsp;
+              <span style={{ fontFamily: 'monospace', fontSize: '11px' }}>{revokeModal.serialNumber}</span>
+            </p>
+
+            <label style={{ display: 'block', fontSize: '13px', marginBottom: '6px', color: 'rgba(255,255,255,0.8)' }}>
+              Razlog povlačenja (X.509)
+            </label>
+            <select value={revokeReason} onChange={e => setRevokeReason(e.target.value)} style={{
+              width: '100%', padding: '10px 12px', borderRadius: '8px',
+              background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.2)',
+              color: '#fff', fontSize: '13px', marginBottom: '16px', cursor: 'pointer',
+            }}>
+              <option value="UNSPECIFIED">Nespecifikovano (unspecified)</option>
+              <option value="KEY_COMPROMISE">Kompromitovani ključ (keyCompromise)</option>
+              <option value="CA_COMPROMISE">Kompromitovani CA (cACompromise)</option>
+              <option value="AFFILIATION_CHANGED">Promena organizacije (affiliationChanged)</option>
+              <option value="SUPERSEDED">Zamenjeno novim (superseded)</option>
+              <option value="CESSATION_OF_OPERATION">Prestanak korišćenja (cessationOfOperation)</option>
+              <option value="CERTIFICATE_HOLD">Privremeno zadržavanje (certificateHold)</option>
+              <option value="PRIVILEGE_WITHDRAWN">Povučena prava (privilegeWithdrawn)</option>
+              <option value="AA_COMPROMISE">Kompromitovani AA (aACompromise)</option>
+            </select>
+
+            {revokeError && (
+              <p style={{ color: '#ff6b6b', fontSize: '13px', marginBottom: '12px' }}>{revokeError}</p>
+            )}
+
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button onClick={() => setRevokeModal(null)} style={{
+                padding: '8px 18px', borderRadius: '40px', border: '1px solid rgba(255,255,255,.3)',
+                background: 'transparent', color: '#fff', fontSize: '13px', cursor: 'pointer', fontWeight: '600',
+              }}>Otkaži</button>
+              <button onClick={confirmRevoke} style={{
+                padding: '8px 18px', borderRadius: '40px', border: 'none',
+                background: '#c62828', color: '#fff', fontSize: '13px', cursor: 'pointer', fontWeight: '700',
+              }}>Potvrdi povlačenje</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function TreeNode({ node, depth, onDownload, issuerName }) {
+function TreeNode({ node, depth, onDownload, onRevoke, issuerName }) {
   const [expanded, setExpanded] = useState(true);
   const hasChildren = node.children && node.children.length > 0;
 
@@ -267,24 +347,35 @@ function TreeNode({ node, depth, onDownload, issuerName }) {
           SN: {node.serialNumber}
         </p>
 
-        <button onClick={() => onDownload(node.serialNumber)} style={{
-          padding: '6px 12px', fontSize: '12px', cursor: 'pointer',
-          background: '#fff', color: '#333', border: 'none',
-          borderRadius: '40px', fontWeight: '700',
-        }}>
-          Preuzmi PEM
-        </button>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button onClick={() => onDownload(node.serialNumber)} style={{
+            padding: '6px 12px', fontSize: '12px', cursor: 'pointer',
+            background: '#fff', color: '#333', border: 'none',
+            borderRadius: '40px', fontWeight: '700',
+          }}>
+            Preuzmi PEM
+          </button>
+          {!node.revoked && (
+            <button onClick={() => onRevoke(node.serialNumber, node.commonName)} style={{
+              padding: '6px 12px', fontSize: '12px', cursor: 'pointer',
+              background: 'transparent', color: '#ff6b6b',
+              border: '1px solid #ff6b6b', borderRadius: '40px', fontWeight: '700',
+            }}>
+              Povuci
+            </button>
+          )}
+        </div>
       </div>
 
       {expanded && hasChildren && node.children.map(child => (
         <TreeNode key={child.serialNumber} node={child} depth={depth + 1}
-          onDownload={onDownload} issuerName={node.commonName} />
+          onDownload={onDownload} onRevoke={onRevoke} issuerName={node.commonName} />
       ))}
     </div>
   );
 }
 
-function CertCard({ cert, userRole, statusLabel, statusColor, formatDate, onDownload }) {
+function CertCard({ cert, userRole, statusLabel, statusColor, formatDate, onDownload, onRevoke }) {
   return (
     <div style={{
       background: 'rgba(255,255,255,.05)',
@@ -325,7 +416,7 @@ function CertCard({ cert, userRole, statusLabel, statusColor, formatDate, onDown
       <p style={{ margin: '6px 0 0 0', color: 'rgba(255,255,255,0.6)', fontSize: '11px', fontFamily: 'monospace' }}>
         SN: {cert.serialNumber}
       </p>
-      <div style={{ marginTop: '10px' }}>
+      <div style={{ marginTop: '10px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button onClick={() => onDownload(cert.serialNumber)} style={{
           padding: '8px 12px', fontSize: '12px', cursor: 'pointer',
           background: '#fff', color: '#333', border: 'none',
@@ -333,6 +424,15 @@ function CertCard({ cert, userRole, statusLabel, statusColor, formatDate, onDown
         }}>
           Preuzmi PEM
         </button>
+        {!cert.revoked && (
+          <button onClick={() => onRevoke(cert.serialNumber, cert.commonName)} style={{
+            padding: '8px 12px', fontSize: '12px', cursor: 'pointer',
+            background: 'transparent', color: '#ff6b6b',
+            border: '1px solid #ff6b6b', borderRadius: '40px', fontWeight: '700',
+          }}>
+            Povuci
+          </button>
+        )}
       </div>
     </div>
   );

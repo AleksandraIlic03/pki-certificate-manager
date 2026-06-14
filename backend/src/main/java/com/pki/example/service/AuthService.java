@@ -1,8 +1,6 @@
 package com.pki.example.service;
 
-import com.pki.example.dto.LoginRequest;
-import com.pki.example.dto.LoginResponse;
-import com.pki.example.dto.RegisterRequest;
+import com.pki.example.dto.*;
 import com.pki.example.model.ActivationToken;
 import com.pki.example.model.User;
 import com.pki.example.repository.ActivationTokenRepository;
@@ -29,6 +27,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final CaptchaService captchaService;
     private final RegisterRequestValidator validator;
+    private final TotpService totpService;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
@@ -36,21 +35,17 @@ public class AuthService {
     @Transactional
     public void register(RegisterRequest request) {
 
-        // validacija svih polja
         List<String> errors = validator.validate(request);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException(String.join(" | ", errors));
         }
 
-        // proveravamo da li email vec postoji
         if (userRepository.existsByEmail(request.getEmail().toLowerCase())) {
             throw new IllegalArgumentException("Email is already used.");
         }
 
-        // hashujemo lozinku pre cuvanja
         String passwordHash = passwordEncoder.encode(request.getPassword());
 
-        // kreiramo korisnika
         User user = User.builder()
                 .email(request.getEmail().toLowerCase().strip())
                 .password(passwordHash)
@@ -62,7 +57,6 @@ public class AuthService {
 
         userRepository.save(user);
 
-        // generisemo token, hashujemo ga i cuvamo u bazi da bismo mogli da proverimo kasnije kada korisnik klikne na link
         String rawToken = tokenService.generateRawToken();
         String tokenHash = tokenService.hashToken(rawToken);
 
@@ -75,34 +69,28 @@ public class AuthService {
 
         tokenRepository.save(activationToken);
 
-        // posaljemo email sa raw tokenom
         emailService.sendActivationEmail(user.getEmail(), rawToken);
     }
 
     @Transactional
     public void activateAccount(String rawToken) {
 
-        // hashujemo token koji je korisnik poslao da bismo mogli da ga uporedimo sa hashom u bazi
         String tokenHash = tokenService.hashToken(rawToken);
 
         ActivationToken token = tokenRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new IllegalArgumentException("No valid activation token found."));
 
-        // proveri da li jos vazi
         if (token.isExpired()) {
             throw new IllegalArgumentException("Activation token has expired. Please register again.");
         }
 
-        // proveri da li je vec iskorišćen
         if (token.isUsed()) {
             throw new IllegalArgumentException("Activation token has already been used.");
         }
 
-        // token je sada iskorišćen
         token.setUsed(true);
         tokenRepository.save(token);
 
-        // aktiviramo nalog korisnika
         User user = token.getUser();
         user.setActive(true);
         userRepository.save(user);
@@ -115,24 +103,105 @@ public class AuthService {
            throw new IllegalArgumentException("CAPTCHA is not successful.");
         }
 
-        // Pronađi korisnika po emailu
         User user = userRepository.findByEmail(request.getEmail().toLowerCase().strip())
                 .orElseThrow(() -> new IllegalArgumentException("No valid email or password."));
 
-        // Proveri da li je nalog aktiviran
         if (!user.isActive()) {
             throw new IllegalArgumentException("Account is not activated. Please check your email for the activation link.");
         }
 
-        // Proveri lozinku
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new IllegalArgumentException("No valid email or password.");
         }
 
-        // Generiši JWT token
-        String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
+        // Ako je 2FA uključen, vrati privremeni token umesto pravog JWT
+        if (user.isTotpEnabled()) {
+            String tempToken = jwtService.generateTempToken(user.getEmail());
+            return LoginResponse.twoFactorRequired(tempToken);
+        }
 
+        String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
         return new LoginResponse(token, user.getEmail(), user.getRole().name());
     }
 
+    // Generiše novi TOTP secret i čuva ga u bazi (bez aktivacije)
+    @Transactional
+    public TotpSetupResponse initiate2faSetup(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        String secret = totpService.generateSecret();
+        user.setTotpSecret(secret);
+        userRepository.save(user);
+
+        String qrCodeUrl = totpService.getQrCodeUrl(email, secret);
+        return new TotpSetupResponse(secret, qrCodeUrl);
+    }
+
+    // Verifikuje TOTP kod i aktivira 2FA
+    @Transactional
+    public void enable2fa(String email, String code) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (user.getTotpSecret() == null) {
+            throw new IllegalArgumentException("2FA setup has not been initiated. Call /setup first.");
+        }
+
+        if (!totpService.verifyCode(user.getTotpSecret(), code)) {
+            throw new IllegalArgumentException("Invalid TOTP code.");
+        }
+
+        user.setTotpEnabled(true);
+        userRepository.save(user);
+    }
+
+    // Prima privremeni token + TOTP kod i vraća pravi JWT
+    @Transactional(readOnly = true)
+    public LoginResponse verifyTotpAndLogin(TotpLoginRequest request) {
+        String tempToken = request.getTempToken();
+
+        if (!jwtService.isTokenValid(tempToken) || !jwtService.isTempToken(tempToken)) {
+            throw new IllegalArgumentException("Invalid or expired session. Please log in again.");
+        }
+
+        String email = jwtService.extractEmail(tempToken);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (!totpService.verifyCode(user.getTotpSecret(), request.getCode())) {
+            throw new IllegalArgumentException("Invalid TOTP code.");
+        }
+
+        String jwt = jwtService.generateToken(user.getEmail(), user.getRole().name());
+        return new LoginResponse(jwt, user.getEmail(), user.getRole().name());
+    }
+
+    // Deaktivira 2FA nakon verifikacije koda
+    @Transactional
+    public void disable2fa(String email, String code) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (!user.isTotpEnabled()) {
+            throw new IllegalArgumentException("2FA is not enabled for this account.");
+        }
+
+        if (!totpService.verifyCode(user.getTotpSecret(), code)) {
+            throw new IllegalArgumentException("Invalid TOTP code.");
+        }
+
+        user.setTotpEnabled(false);
+        user.setTotpSecret(null);
+        userRepository.save(user);
+    }
+
+    // Vraća status 2FA za trenutnog korisnika
+    @Transactional(readOnly = true)
+    public boolean get2faStatus(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return user.isTotpEnabled();
+    }
 }

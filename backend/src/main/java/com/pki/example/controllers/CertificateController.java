@@ -3,6 +3,7 @@ package com.pki.example.controllers;
 import com.pki.example.dto.CertificateResponseDto;
 import com.pki.example.dto.IssuanceResultDto;
 import com.pki.example.dto.IssueCertificateRequest;
+import com.pki.example.dto.RevokeCertificateRequest;
 import com.pki.example.model.CertificateRecord;
 import com.pki.example.model.CertificateType;
 import com.pki.example.model.Role;
@@ -262,6 +263,20 @@ public class CertificateController {
             });
         }
         return visited;
+    }
+
+    @PostMapping("/{serialNumber}/revoke")
+    public ResponseEntity<?> revokeCertificate(@PathVariable String serialNumber,
+                                                @RequestBody RevokeCertificateRequest request,
+                                                Authentication authentication) {
+        try {
+            certificateService.revokeCertificate(authentication.getName(), serialNumber, request.getReason());
+            return ResponseEntity.ok(Map.of("message", "Certificate revoked successfully"));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     @GetMapping("/tree")

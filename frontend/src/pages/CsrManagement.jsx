@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const BASE_URL = 'http://localhost:8083';
+const BASE_URL = 'https://localhost:8443';
 
 export default function CsrManagement() {
   const navigate = useNavigate();
