@@ -2,6 +2,8 @@ package com.pki.example.controllers;
 
 import com.pki.example.dto.PasswordEntryRequest;
 import com.pki.example.dto.PasswordEntryResponse;
+import com.pki.example.dto.PasswordShareRequest;
+import com.pki.example.dto.PasswordShareResponse;
 import com.pki.example.service.PasswordManagerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -44,6 +46,49 @@ public class PasswordManagerController {
         try {
             passwordManagerService.delete(authentication.getName(), id);
             return ResponseEntity.ok(Map.of("message", "Entry deleted successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/register-public-key")
+    public ResponseEntity<?> registerPublicKey(Authentication authentication,
+                                               @RequestBody Map<String, String> body) {
+        try {
+            passwordManagerService.registerPublicKey(authentication.getName(), body.get("publicKeyPem"));
+            return ResponseEntity.ok(Map.of("message", "Public key registered"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/public-key")
+    public ResponseEntity<?> getPublicKey(@RequestParam String email, Authentication authentication) {
+        try {
+            String key = passwordManagerService.getPublicKey(email);
+            return ResponseEntity.ok(Map.of("publicKeyPem", key));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{id}/share")
+    public ResponseEntity<?> shareEntry(Authentication authentication,
+                                        @PathVariable Long id,
+                                        @RequestBody PasswordShareRequest request) {
+        try {
+            passwordManagerService.share(authentication.getName(), id, request);
+            return ResponseEntity.ok(Map.of("message", "Password shared successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/shared-with-me")
+    public ResponseEntity<?> getSharedWithMe(Authentication authentication) {
+        try {
+            List<PasswordShareResponse> shares = passwordManagerService.getSharedWithMe(authentication.getName());
+            return ResponseEntity.ok(shares);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

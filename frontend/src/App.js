@@ -11,6 +11,7 @@ import CsrUpload from './pages/CsrUpload';
 import CertificateList from './pages/CertificateList';
 import IssueCertificate from './pages/IssueCertificate';
 import CsrManagement from './pages/CsrManagement';
+import Templates from './pages/Templates';
 
 function App() {
   return (
@@ -28,6 +29,7 @@ function App() {
         <Route path="/certificates" element={<CertificateList />} />
         <Route path="/issue-certificate" element={<IssueCertificate />} />
         <Route path="/csr-management" element={<CsrManagement />} />
+        <Route path="/templates" element={<Templates />} />
       </Routes>
     </Router>
   );

@@ -59,6 +59,10 @@ export default function IssueCertificate() {
   const [orgAutoFilled, setOrgAutoFilled] = useState(false);
   const ownerEmailTimer = useRef(null);
 
+  const [templates, setTemplates] = useState([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [cnRegexError, setCnRegexError] = useState('');
+
   const [form, setForm] = useState({
     certificateType: 'INTERMEDIATE',
     issuerSerialNumber: '',
@@ -95,6 +99,50 @@ export default function IssueCertificate() {
       });
       if (res.ok) setCaCerts(await res.json());
     } catch { /* ignore */ }
+  }
+
+  async function fetchTemplatesForIssuer(issuerSerial) {
+    if (!issuerSerial) { setTemplates([]); setSelectedTemplateId(''); return; }
+    try {
+      const res = await fetch(
+        `${BASE_URL}/api/templates/by-issuer?issuerSerial=${encodeURIComponent(issuerSerial)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setTemplates(data);
+        setSelectedTemplateId('');
+      }
+    } catch { setTemplates([]); }
+  }
+
+  function applyTemplate(templateId) {
+    setSelectedTemplateId(templateId);
+    if (!templateId) return;
+    const t = templates.find(x => String(x.id) === String(templateId));
+    if (!t) return;
+    setForm(f => ({
+      ...f,
+      keyUsages: t.keyUsages?.length > 0 ? t.keyUsages : f.keyUsages,
+      extendedKeyUsages: t.extendedKeyUsages?.length > 0 ? t.extendedKeyUsages : f.extendedKeyUsages,
+      ...(t.maxTtlDays ? {
+        validTo: (() => {
+          const d = new Date(f.validFrom || today);
+          d.setDate(d.getDate() + t.maxTtlDays);
+          return d.toISOString().split('T')[0];
+        })()
+      } : {}),
+    }));
+  }
+
+  function validateCnAgainstTemplate(cn) {
+    if (!selectedTemplateId) { setCnRegexError(''); return; }
+    const t = templates.find(x => String(x.id) === String(selectedTemplateId));
+    if (!t?.cnRegex) { setCnRegexError(''); return; }
+    try {
+      const rx = new RegExp(t.cnRegex);
+      setCnRegexError(rx.test(cn) ? '' : `CN ne odgovara šablonu: ${t.cnRegex}`);
+    } catch { setCnRegexError(''); }
   }
 
   function handleOwnerEmailChange(email) {
@@ -140,7 +188,13 @@ export default function IssueCertificate() {
           ? ['KEY_CERT_SIGN', 'CRL_SIGN']
           : ['KEY_CERT_SIGN', 'CRL_SIGN', 'DIGITAL_SIGNATURE'],
     }));
+    if (type === 'ROOT') { setTemplates([]); setSelectedTemplateId(''); }
     setError('');
+  }
+
+  function onIssuerChange(serial) {
+    set('issuerSerialNumber', serial);
+    fetchTemplatesForIssuer(serial);
   }
 
   // Issuer's validTo for date constraint
@@ -188,6 +242,7 @@ export default function IssueCertificate() {
     }
     if (step === 1) {
       if (!form.commonName.trim()) return 'Common Name (CN) je obavezan.';
+      if (cnRegexError) return cnRegexError;
     }
     if (step === 2) {
       if (!form.validFrom) return 'Datum početka je obavezan.';
@@ -238,6 +293,7 @@ export default function IssueCertificate() {
       extendedKeyUsages: form.extendedKeyUsages.length > 0 ? form.extendedKeyUsages : undefined,
       subjectAlternativeNames: form.subjectAlternativeNames.length > 0
         ? form.subjectAlternativeNames : undefined,
+      templateId: selectedTemplateId ? parseInt(selectedTemplateId) : undefined,
     };
 
     try {
@@ -301,7 +357,7 @@ export default function IssueCertificate() {
                   : (
                     <select
                       value={form.issuerSerialNumber}
-                      onChange={e => set('issuerSerialNumber', e.target.value)}
+                      onChange={e => onIssuerChange(e.target.value)}
                       style={s.select}
                     >
                       <option value="">-- Odaberi issuer --</option>
@@ -313,6 +369,28 @@ export default function IssueCertificate() {
                     </select>
                   )
                 }
+              </Field>
+            )}
+
+            {form.certificateType !== 'ROOT' && form.issuerSerialNumber && templates.length > 0 && (
+              <Field label="Šablon (opciono — automatski popunjava ekstenzije)">
+                <select
+                  value={selectedTemplateId}
+                  onChange={e => applyTemplate(e.target.value)}
+                  style={s.select}
+                >
+                  <option value="">-- Bez šablona --</option>
+                  {templates.map(t => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}{t.cnRegex ? ` [CN: ${t.cnRegex}]` : ''}{t.maxTtlDays ? ` max ${t.maxTtlDays}d` : ''}
+                    </option>
+                  ))}
+                </select>
+                {selectedTemplateId && (
+                  <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', margin: '4px 0 0' }}>
+                    Šablon primjenjen — ekstenzije i period su automatski popunjeni.
+                  </p>
+                )}
               </Field>
             )}
 
@@ -331,8 +409,14 @@ export default function IssueCertificate() {
         {step === 1 && (
           <div>
             <Field label="Common Name (CN) *">
-              <input value={form.commonName} onChange={e => set('commonName', e.target.value)}
-                style={s.input} placeholder="npr. My Root CA" autoFocus />
+              <input value={form.commonName}
+                onChange={e => { set('commonName', e.target.value); validateCnAgainstTemplate(e.target.value); }}
+                style={{ ...s.input, borderColor: cnRegexError ? 'rgba(255,100,100,0.7)' : undefined }}
+                placeholder="npr. My Root CA" autoFocus />
+              {cnRegexError && <p style={{ fontSize: 12, color: '#ff6b6b', margin: '4px 0 0' }}>{cnRegexError}</p>}
+              {selectedTemplateId && !cnRegexError && form.commonName && (
+                <p style={{ fontSize: 12, color: '#69ff69', margin: '4px 0 0' }}>CN odgovara šablonu.</p>
+              )}
             </Field>
             <Field label={orgAutoFilled ? 'Organization (O) — automatski popunjeno iz profila korisnika' : 'Organization (O)'}>
               <input value={form.organization}

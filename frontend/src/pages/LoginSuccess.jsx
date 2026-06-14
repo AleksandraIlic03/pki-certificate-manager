@@ -192,6 +192,25 @@ export default function LoginSuccess() {
             >
               CSR Zahtevi
             </button>
+
+            <button
+              onClick={() => navigate('/templates')}
+              style={{
+                padding: '10px 16px',
+                fontSize: '14px',
+                cursor: 'pointer',
+                background: '#fff',
+                color: '#333',
+                border: 'none',
+                borderRadius: '40px',
+                fontWeight: '700',
+                boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+                flex: '1',
+                minWidth: '110px'
+              }}
+            >
+              Šabloni
+            </button>
           </div>
         )}
       </div>

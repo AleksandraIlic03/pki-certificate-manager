@@ -36,4 +36,6 @@ public class IssueCertificateRequest {
     private List<String> keyUsages;       // DIGITAL_SIGNATURE, KEY_CERT_SIGN, CRL_SIGN, ...
     private List<String> extendedKeyUsages; // SERVER_AUTH, CLIENT_AUTH, EMAIL_PROTECTION, ...
     private List<String> subjectAlternativeNames; // "dns:example.com", "ip:1.2.3.4", "email:a@b.com"
+
+    private Long templateId; // optional — if set, CN is validated against template's cnRegex
 }
