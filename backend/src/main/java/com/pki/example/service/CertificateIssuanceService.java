@@ -7,10 +7,12 @@ import com.pki.example.dto.CertificateResponseDto;
 import com.pki.example.dto.IssuanceResultDto;
 import com.pki.example.dto.IssueCertificateRequest;
 import com.pki.example.model.CertificateRecord;
+import com.pki.example.model.CertificateTemplate;
 import com.pki.example.model.CertificateType;
 import com.pki.example.model.Role;
 import com.pki.example.model.User;
 import com.pki.example.repository.CertificateRecordRepository;
+import com.pki.example.repository.CertificateTemplateRepository;
 import com.pki.example.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +42,7 @@ public class CertificateIssuanceService {
     private final KeyStoreService keyStoreService;
     private final AesEncryptionService aesEncryptionService;
     private final EmailService emailService;
+    private final CertificateTemplateRepository templateRepository;
 
     @org.springframework.beans.factory.annotation.Value("${app.backend-url}")
     private String backendUrl;
@@ -59,6 +62,29 @@ public class CertificateIssuanceService {
         }
         if (requester.getRole() == Role.USER) {
             throw new SecurityException("Regular users cannot directly issue certificates. Use CSR.");
+        }
+
+        // Template validacija CN regex-a
+        if (req.getTemplateId() != null) {
+            CertificateTemplate template = templateRepository.findById(req.getTemplateId())
+                    .orElseThrow(() -> new IllegalArgumentException("Template not found"));
+            if (template.getCnRegex() != null && !template.getCnRegex().isBlank()) {
+                String cn = req.getCommonName() != null ? req.getCommonName() : "";
+                if (!cn.matches(template.getCnRegex())) {
+                    throw new IllegalArgumentException(
+                            "Common Name '" + cn + "' does not match template pattern: " + template.getCnRegex());
+                }
+            }
+            if (template.getMaxTtlDays() != null) {
+                java.text.SimpleDateFormat sdf2 = new java.text.SimpleDateFormat("yyyy-MM-dd");
+                java.util.Date from2 = sdf2.parse(req.getValidFrom());
+                java.util.Date to2 = sdf2.parse(req.getValidTo());
+                long diffDays = (to2.getTime() - from2.getTime()) / (1000 * 60 * 60 * 24);
+                if (diffDays > template.getMaxTtlDays()) {
+                    throw new IllegalArgumentException(
+                            "Certificate duration " + diffDays + " days exceeds template max TTL: " + template.getMaxTtlDays() + " days");
+                }
+            }
         }
 
         // Validiraj ulazne podatke

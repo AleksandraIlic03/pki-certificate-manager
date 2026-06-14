@@ -11,7 +11,7 @@
     "react-dom": "^19.2.5",
     "react-google-recaptcha": "^3.1.0",
     "react-icons": "^5.6.0",
-    "react-router-dom": "^7.14.2",
+    "react-router-dom": "^7.15.0",
     "react-scripts": "5.0.1",
     "web-vitals": "^2.1.4",
     "zxcvbn-ts": "^2.0.2"

@@ -46,5 +46,8 @@ public class User {
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(columnDefinition = "TEXT")
+    private String publicKeyPem;
+
     // Getters and Setters
 }
