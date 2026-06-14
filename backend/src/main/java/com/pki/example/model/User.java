@@ -49,5 +49,10 @@ public class User {
     @Column(columnDefinition = "TEXT")
     private String publicKeyPem;
 
-    // Getters and Setters
+    @Column
+    private String totpSecret;
+
+    @Column(columnDefinition = "boolean DEFAULT false")
+    @Builder.Default
+    private boolean totpEnabled = false;
 }

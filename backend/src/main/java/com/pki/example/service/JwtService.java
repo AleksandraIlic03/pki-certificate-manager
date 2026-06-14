@@ -33,8 +33,29 @@ public class JwtService {
                 .claim("role", role)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256) // potpisujemo token
-                .compact(); // pretvorimo u string
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    // generise kratkotrajan token (5 min) koji signalizira da korisnik mora da unese TOTP kod
+    public String generateTempToken(String email) {
+        return Jwts.builder()
+                .setSubject(email)
+                .claim("2fa_pending", true)
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + 5 * 60 * 1000L))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    // proverava da li je token privremeni (2FA pending) — takav token ne sme da otvori zaštićene rute
+    public boolean isTempToken(String token) {
+        try {
+            Boolean pending = extractClaims(token).get("2fa_pending", Boolean.class);
+            return Boolean.TRUE.equals(pending);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // verifikujemo token i izvlačimo podatke iz njega
