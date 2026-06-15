@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReCAPTCHA from 'react-google-recaptcha';
 import './LoginRegister.css';
@@ -121,13 +121,13 @@ const LoginRegister = () => {
 
             if (response.ok) {
                 if (data.requires2FA) {
-                    // Korisnik ima 2FA — prikaži TOTP unos
+                    // Korisnik ima 2FA â€” prikaÅ¾i TOTP unos
                     setTempToken(data.tempToken);
                     setTwoFactorRequired(true);
                     setLoginData({ email: '', password: '' });
                     setLoginCaptchaToken(null);
                 } else {
-                    // Login bez 2FA — preusmeri na setup stranicu
+                    // Login bez 2FA â€” preusmeri na setup stranicu
                     localStorage.setItem('authToken', data.token);
                     localStorage.setItem('userEmail', data.email);
                     localStorage.setItem('userRole', data.role);
@@ -188,6 +188,31 @@ const LoginRegister = () => {
         }
     };
 
+    const handleKeycloakLogin = async () => {
+        const array = new Uint8Array(32);
+        window.crypto.getRandomValues(array);
+        const codeVerifier = btoa(String.fromCharCode(...array))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+        const data = new TextEncoder().encode(codeVerifier);
+        const digest = await window.crypto.subtle.digest('SHA-256', data);
+        const codeChallenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+        sessionStorage.setItem('pkce_verifier', codeVerifier);
+
+        const params = new URLSearchParams({
+            client_id: 'pki-frontend',
+            redirect_uri: 'https://localhost:3000/keycloak-callback',
+            response_type: 'code',
+            scope: 'openid email profile',
+            code_challenge: codeChallenge,
+            code_challenge_method: 'S256',
+        });
+
+        window.location.href = `https://localhost:9443/realms/bsep/protocol/openid-connect/auth?${params}`;
+    };
+
     const handleCancelTotp = () => {
         setTwoFactorRequired(false);
         setTempToken(null);
@@ -237,7 +262,7 @@ const LoginRegister = () => {
         }
     };
 
-    // ── 2FA korak ────────────────────────────────────────────────────────────
+    // â”€â”€ 2FA korak â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if (twoFactorRequired) {
         return (
             <div className="wrapper" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
@@ -280,7 +305,7 @@ const LoginRegister = () => {
     return (
         <>
             {loginMessage && <p className={`message ${loginMessage.includes('Error') ? 'error' : 'success'}`}>{loginMessage}</p>}
-            {registerMessage && <p className={`message ${registerMessage.includes('Greška') ? 'error' : 'success'}`}>{registerMessage}</p>}
+            {registerMessage && <p className={`message ${registerMessage.includes('GreÅ¡ka') ? 'error' : 'success'}`}>{registerMessage}</p>}
 
             <div className={`wrapper ${action}`}>
                 <div className='form-box login'>
@@ -330,6 +355,16 @@ const LoginRegister = () => {
 
                         <button type="submit" disabled={loginLoading || !loginCaptchaToken}>
                             {loginLoading ? 'Loading...' : 'Login'}
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', margin: '12px 0', gap: '8px' }}>
+                            <hr style={{ flex: 1, borderColor: '#444' }} />
+                            <span style={{ color: '#aaa', fontSize: '0.85rem' }}>or</span>
+                            <hr style={{ flex: 1, borderColor: '#444' }} />
+                        </div>
+
+                        <button type="button" onClick={handleKeycloakLogin} style={{ background: '#0066cc' }}>
+                            Login with Keycloak
                         </button>
 
                         <div className="register-link">

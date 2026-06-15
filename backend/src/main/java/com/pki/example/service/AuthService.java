@@ -28,6 +28,7 @@ public class AuthService {
     private final CaptchaService captchaService;
     private final RegisterRequestValidator validator;
     private final TotpService totpService;
+    private final AuditLogService auditLogService;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
@@ -70,6 +71,7 @@ public class AuthService {
         tokenRepository.save(activationToken);
 
         emailService.sendActivationEmail(user.getEmail(), rawToken);
+        auditLogService.logRegistration(user.getEmail());
     }
 
     @Transactional
@@ -94,23 +96,23 @@ public class AuthService {
         User user = token.getUser();
         user.setActive(true);
         userRepository.save(user);
+
+        auditLogService.logAccountActivation(user.getEmail());
     }
 
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
 
         if (!captchaService.verify(request.getCaptchaToken())) {
-           throw new IllegalArgumentException("CAPTCHA is not successful.");
+            throw new IllegalArgumentException("CAPTCHA is not successful.");
         }
 
-        User user = userRepository.findByEmail(request.getEmail().toLowerCase().strip())
-                .orElseThrow(() -> new IllegalArgumentException("No valid email or password."));
+        String email = request.getEmail().toLowerCase().strip();
 
-        if (!user.isActive()) {
-            throw new IllegalArgumentException("Account is not activated. Please check your email for the activation link.");
-        }
+        User user = userRepository.findByEmail(email).orElse(null);
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (user == null || !user.isActive() || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            auditLogService.logLoginFailure(email, "Invalid credentials or inactive account");
             throw new IllegalArgumentException("No valid email or password.");
         }
 
@@ -120,6 +122,7 @@ public class AuthService {
             return LoginResponse.twoFactorRequired(tempToken);
         }
 
+        auditLogService.logLoginSuccess(user.getEmail());
         String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
         return new LoginResponse(token, user.getEmail(), user.getRole().name());
     }
@@ -154,6 +157,7 @@ public class AuthService {
 
         user.setTotpEnabled(true);
         userRepository.save(user);
+        auditLogService.log2faSetup(email, "ENABLED");
     }
 
     // Prima privremeni token + TOTP kod i vraća pravi JWT
@@ -171,9 +175,11 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         if (!totpService.verifyCode(user.getTotpSecret(), request.getCode())) {
+            auditLogService.log2faLoginFailure(email, "Invalid TOTP code");
             throw new IllegalArgumentException("Invalid TOTP code.");
         }
 
+        auditLogService.log2faLoginSuccess(email);
         String jwt = jwtService.generateToken(user.getEmail(), user.getRole().name());
         return new LoginResponse(jwt, user.getEmail(), user.getRole().name());
     }
@@ -195,6 +201,7 @@ public class AuthService {
         user.setTotpEnabled(false);
         user.setTotpSecret(null);
         userRepository.save(user);
+        auditLogService.log2faSetup(email, "DISABLED");
     }
 
     // Vraća status 2FA za trenutnog korisnika

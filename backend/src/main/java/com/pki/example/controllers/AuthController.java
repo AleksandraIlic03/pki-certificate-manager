@@ -37,21 +37,20 @@ public class AuthController {
     }
 
 
-    // Korak 1 login (public): verifikuje TOTP kod + temp token, vraća pravi JWT
+
     @PostMapping("/2fa/login")
     public ResponseEntity<LoginResponse> totpLogin(@Valid @RequestBody TotpLoginRequest request) {
         LoginResponse response = authService.verifyTotpAndLogin(request);
         return ResponseEntity.ok(response);
     }
 
-    // Setup: inicira TOTP setup i vraća QR kod URL (zahteva autentikaciju)
+  
     @PostMapping("/2fa/setup")
     public ResponseEntity<TotpSetupResponse> setup2fa(@AuthenticationPrincipal String email) {
         TotpSetupResponse response = authService.initiate2faSetup(email);
         return ResponseEntity.ok(response);
     }
 
-    // Enable: potvrdjuje setup unosom prvog koda (zahteva autentikaciju)
     @PostMapping("/2fa/enable")
     public ResponseEntity<Map<String, String>> enable2fa(
             @AuthenticationPrincipal String email,
@@ -60,7 +59,6 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "2FA has been enabled successfully."));
     }
 
-    // Disable: isključuje 2FA nakon verifikacije koda (zahteva autentikaciju)
     @PostMapping("/2fa/disable")
     public ResponseEntity<Map<String, String>> disable2fa(
             @AuthenticationPrincipal String email,
@@ -69,10 +67,20 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "2FA has been disabled successfully."));
     }
 
-    // Status: vraća da li je 2FA uključen (zahteva autentikaciju)
+  
     @GetMapping("/2fa/status")
     public ResponseEntity<Map<String, Boolean>> status2fa(@AuthenticationPrincipal String email) {
         boolean enabled = authService.get2faStatus(email);
         return ResponseEntity.ok(Map.of("enabled", enabled));
+    }
+
+    
+    @GetMapping("/keycloak/me")
+    public ResponseEntity<Map<String, String>> keycloakMe(@AuthenticationPrincipal String email) {
+        return ResponseEntity.ok(Map.of(
+                "email", email != null ? email : "",
+                "role", "USER",
+                "source", "keycloak"
+        ));
     }
 }

@@ -10,6 +10,7 @@ import com.pki.example.model.Role;
 import com.pki.example.model.User;
 import com.pki.example.repository.CertificateRecordRepository;
 import com.pki.example.repository.UserRepository;
+import com.pki.example.service.AuditLogService;
 import com.pki.example.service.CertificateIssuanceService;
 import com.pki.example.service.CertificateService;
 import com.pki.example.service.KeyStoreService;
@@ -40,6 +41,7 @@ public class CertificateController {
     private final CertificateService certificateService;
     private final CertificateIssuanceService certificateIssuanceService;
     private final KeyStoreService keyStoreService;
+    private final AuditLogService auditLogService;
 
     @PostMapping("/issue")
     public ResponseEntity<?> issueCertificate(Authentication authentication,
@@ -47,10 +49,18 @@ public class CertificateController {
         try {
             IssuanceResultDto result = certificateIssuanceService.issueCertificate(
                     authentication.getName(), request);
+            auditLogService.logCertificateIssued(
+                    authentication.getName(),
+                    result.getCertificate().getSerialNumber(),
+                    result.getCertificate().getCommonName(),
+                    request.getCertificateType()
+            );
             return ResponseEntity.ok(result);
         } catch (SecurityException e) {
+            auditLogService.logCertificateIssueFailed(authentication.getName(), e.getMessage());
             return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
+            auditLogService.logCertificateIssueFailed(authentication.getName(), e.getMessage());
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
@@ -141,6 +151,7 @@ public class CertificateController {
             IssuanceResultDto result = certificateIssuanceService.issueCertificate(
                     authentication.getName(), req);
             CertificateResponseDto cert = result.getCertificate();
+            auditLogService.logRootCertificateCreated(authentication.getName(), cert.getSerialNumber());
             return ResponseEntity.ok(Map.of(
                     "serialNumber", cert.getSerialNumber(),
                     "commonName", cert.getCommonName(),
@@ -200,6 +211,7 @@ public class CertificateController {
                     .orElseThrow(() -> new IllegalArgumentException("Certificate not found"));
 
             if (!canDownload(user, record)) {
+                auditLogService.logAccessDenied(authentication.getName(), "", "/api/certificates/" + serialNumber + "/download");
                 return ResponseEntity.status(403).body(Map.of("error", "Access denied"));
             }
 
@@ -218,6 +230,7 @@ public class CertificateController {
             }
             byte[] pemBytes = sw.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
 
+            auditLogService.logCertificateDownloaded(authentication.getName(), serialNumber);
             String filename = "certificate-" + serialNumber + ".pem";
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -275,10 +288,13 @@ public class CertificateController {
                                                 Authentication authentication) {
         try {
             certificateService.revokeCertificate(authentication.getName(), serialNumber, request.getReason());
+            auditLogService.logCertificateRevoked(authentication.getName(), serialNumber, request.getReason());
             return ResponseEntity.ok(Map.of("message", "Certificate revoked successfully"));
         } catch (SecurityException e) {
+            auditLogService.logCertificateRevokeFailed(authentication.getName(), serialNumber, e.getMessage());
             return ResponseEntity.status(403).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
+            auditLogService.logCertificateRevokeFailed(authentication.getName(), serialNumber, e.getMessage());
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }

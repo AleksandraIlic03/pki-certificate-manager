@@ -27,3 +27,5 @@ yarn-error.log*
 # SSL sertifikati — generisu se automatski pri pokretanju backenda
 client.crt
 client.key
+server.crt
+server.key
