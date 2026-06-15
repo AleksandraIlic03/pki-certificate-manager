@@ -132,7 +132,7 @@ export default function Templates() {
           <h3 style={s.cardTitle}>Novi šablon</h3>
           <form onSubmit={handleCreate} style={s.form}>
             <input style={s.input} placeholder="Naziv šablona *" value={form.name}
-              onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
+              onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required maxLength={255} />
 
             <select style={s.select} value={form.caIssuerSerialNumber}
               onChange={e => setForm(f => ({ ...f, caIssuerSerialNumber: e.target.value }))} required>
@@ -145,10 +145,10 @@ export default function Templates() {
             </select>
 
             <input style={s.input} placeholder="CN regex (npr. .*\.ftn\.com)" value={form.cnRegex}
-              onChange={e => setForm(f => ({ ...f, cnRegex: e.target.value }))} />
+              onChange={e => setForm(f => ({ ...f, cnRegex: e.target.value }))} maxLength={512} />
 
             <input style={s.input} placeholder="SAN regex (opciono)" value={form.sanRegex}
-              onChange={e => setForm(f => ({ ...f, sanRegex: e.target.value }))} />
+              onChange={e => setForm(f => ({ ...f, sanRegex: e.target.value }))} maxLength={512} />
 
             <input style={s.input} type="number" placeholder="Max TTL (dani, opciono)" value={form.maxTtlDays}
               onChange={e => setForm(f => ({ ...f, maxTtlDays: e.target.value }))} min={1} />
