@@ -12,6 +12,7 @@ public class LoginResponse {
     private final String role;
     private final boolean requires2FA;
     private final String tempToken;
+    private final boolean mustChangePassword;
 
     // Uspešan login bez 2FA
     public LoginResponse(String token, String email, String role) {
@@ -20,6 +21,17 @@ public class LoginResponse {
         this.role = role;
         this.requires2FA = false;
         this.tempToken = null;
+        this.mustChangePassword = false;
+    }
+
+    
+    public LoginResponse(String token, String email, String role, boolean mustChangePassword) {
+        this.token = token;
+        this.email = email;
+        this.role = role;
+        this.requires2FA = false;
+        this.tempToken = null;
+        this.mustChangePassword = mustChangePassword;
     }
 
     // Login zahteva 2FA korak
@@ -33,5 +45,6 @@ public class LoginResponse {
         this.role = null;
         this.requires2FA = true;
         this.tempToken = tempToken;
+        this.mustChangePassword = false;
     }
 }

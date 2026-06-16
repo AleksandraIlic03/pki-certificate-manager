@@ -9,7 +9,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
 
-  const [caForm, setCaForm] = useState({ firstName: '', lastName: '', email: '', password: '', organization: '' });
+  const [caForm, setCaForm] = useState({ firstName: '', lastName: '', email: '', organization: '' });
   const [caMessage, setCaMessage] = useState('');
   const [caError, setCaError] = useState('');
   const [caLoading, setCaLoading] = useState(false);
@@ -88,8 +88,8 @@ export default function AdminDashboard() {
       });
       const data = await response.json();
       if (response.ok) {
-        setCaMessage('CA korisnik uspešno kreiran!');
-        setCaForm({ firstName: '', lastName: '', email: '', password: '', organization: '' });
+        setCaMessage('CA korisnik uspešno kreiran! Privremena lozinka je poslata na email.');
+        setCaForm({ firstName: '', lastName: '', email: '', organization: '' });
         loadCaUsers();
       } else {
         const details = data.details ? ' (' + data.details.join(', ') + ')' : '';
@@ -238,16 +238,6 @@ export default function AdminDashboard() {
             value={caForm.organization}
             onChange={e => setCaForm({ ...caForm, organization: e.target.value })}
             required
-          />
-          <input
-            style={inputStyle}
-            type="password"
-            placeholder="Lozinka (min. 8 karaktera)"
-            value={caForm.password}
-            onChange={e => setCaForm({ ...caForm, password: e.target.value })}
-            required
-            minLength={8}
-            maxLength={64}
           />
           <button
             type="submit"

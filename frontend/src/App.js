@@ -15,6 +15,7 @@ import CsrManagement from './pages/CsrManagement';
 import Templates from './pages/Templates';
 import TwoFactorSetup from './pages/TwoFactorSetup';
 import KeycloakCallback from './pages/KeycloakCallback';
+import ChangePassword from './pages/ChangePassword';
 
 function App() {
   return (
@@ -27,12 +28,13 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/keycloak-callback" element={<KeycloakCallback />} />
+        <Route path="/change-password" element={<PrivateRoute><ChangePassword /></PrivateRoute>} />
 
         {/* Any authenticated user */}
         <Route path="/login-success" element={<PrivateRoute><LoginSuccess /></PrivateRoute>} />
         <Route path="/2fa-setup" element={<PrivateRoute><TwoFactorSetup /></PrivateRoute>} />
-        <Route path="/password-manager" element={<PrivateRoute><PasswordManager /></PrivateRoute>} />
-        <Route path="/csr-upload" element={<PrivateRoute><CsrUpload /></PrivateRoute>} />
+        <Route path="/password-manager" element={<PrivateRoute roles={['USER']}><PasswordManager /></PrivateRoute>} />
+        <Route path="/csr-upload" element={<PrivateRoute roles={['USER']}><CsrUpload /></PrivateRoute>} />
         <Route path="/certificates" element={<PrivateRoute><CertificateList /></PrivateRoute>} />
 
         {/* Admin and CA users only */}
