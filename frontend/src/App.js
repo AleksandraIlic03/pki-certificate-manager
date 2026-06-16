@@ -15,6 +15,7 @@ import CsrManagement from './pages/CsrManagement';
 import Templates from './pages/Templates';
 import TwoFactorSetup from './pages/TwoFactorSetup';
 import KeycloakCallback from './pages/KeycloakCallback';
+import ActiveSessions from './pages/ActiveSessions';
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
 
         {/* Any authenticated user */}
         <Route path="/login-success" element={<PrivateRoute><LoginSuccess /></PrivateRoute>} />
+        <Route path="/active-sessions" element={<PrivateRoute><ActiveSessions /></PrivateRoute>} />
         <Route path="/2fa-setup" element={<PrivateRoute><TwoFactorSetup /></PrivateRoute>} />
         <Route path="/password-manager" element={<PrivateRoute><PasswordManager /></PrivateRoute>} />
         <Route path="/csr-upload" element={<PrivateRoute><CsrUpload /></PrivateRoute>} />

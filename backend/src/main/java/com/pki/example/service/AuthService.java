@@ -29,6 +29,7 @@ public class AuthService {
     private final RegisterRequestValidator validator;
     private final TotpService totpService;
     private final AuditLogService auditLogService;
+    private final ActiveSessionService activeSessionService;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
@@ -100,8 +101,8 @@ public class AuthService {
         auditLogService.logAccountActivation(user.getEmail());
     }
 
-    @Transactional(readOnly = true)
-    public LoginResponse login(LoginRequest request) {
+    @Transactional
+    public LoginResponse login(LoginRequest request, String ipAddress, String userAgent) {
 
         if (!captchaService.verify(request.getCaptchaToken())) {
             throw new IllegalArgumentException("CAPTCHA is not successful.");
@@ -124,6 +125,7 @@ public class AuthService {
 
         auditLogService.logLoginSuccess(user.getEmail());
         String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
+        activeSessionService.createSession(jwtService.extractJti(token), email, ipAddress, userAgent);
         return new LoginResponse(token, user.getEmail(), user.getRole().name());
     }
 
@@ -161,8 +163,8 @@ public class AuthService {
     }
 
     // Prima privremeni token + TOTP kod i vraća pravi JWT
-    @Transactional(readOnly = true)
-    public LoginResponse verifyTotpAndLogin(TotpLoginRequest request) {
+    @Transactional
+    public LoginResponse verifyTotpAndLogin(TotpLoginRequest request, String ipAddress, String userAgent) {
         String tempToken = request.getTempToken();
 
         if (!jwtService.isTokenValid(tempToken) || !jwtService.isTempToken(tempToken)) {
@@ -181,6 +183,7 @@ public class AuthService {
 
         auditLogService.log2faLoginSuccess(email);
         String jwt = jwtService.generateToken(user.getEmail(), user.getRole().name());
+        activeSessionService.createSession(jwtService.extractJti(jwt), email, ipAddress, userAgent);
         return new LoginResponse(jwt, user.getEmail(), user.getRole().name());
     }
 

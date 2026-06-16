@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.Map;
 
@@ -31,16 +32,16 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        LoginResponse response = authService.login(request);
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                               HttpServletRequest httpRequest) {
+        LoginResponse response = authService.login(request, clientIp(httpRequest), httpRequest.getHeader("User-Agent"));
         return ResponseEntity.ok(response);
     }
 
-
-
     @PostMapping("/2fa/login")
-    public ResponseEntity<LoginResponse> totpLogin(@Valid @RequestBody TotpLoginRequest request) {
-        LoginResponse response = authService.verifyTotpAndLogin(request);
+    public ResponseEntity<LoginResponse> totpLogin(@Valid @RequestBody TotpLoginRequest request,
+                                                   HttpServletRequest httpRequest) {
+        LoginResponse response = authService.verifyTotpAndLogin(request, clientIp(httpRequest), httpRequest.getHeader("User-Agent"));
         return ResponseEntity.ok(response);
     }
 
@@ -82,5 +83,13 @@ public class AuthController {
                 "role", "USER",
                 "source", "keycloak"
         ));
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }
