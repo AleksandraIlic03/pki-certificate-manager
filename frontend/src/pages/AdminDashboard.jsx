@@ -92,7 +92,8 @@ export default function AdminDashboard() {
         setCaForm({ firstName: '', lastName: '', email: '', password: '', organization: '' });
         loadCaUsers();
       } else {
-        setCaError(data.error || 'Greška pri kreiranju korisnika.');
+        const details = data.details ? ' (' + data.details.join(', ') + ')' : '';
+        setCaError((data.error || 'Greška pri kreiranju korisnika.') + details);
       }
     } catch (err) {
       setCaError('Greška pri komunikaciji sa serverom.');
@@ -245,6 +246,8 @@ export default function AdminDashboard() {
             value={caForm.password}
             onChange={e => setCaForm({ ...caForm, password: e.target.value })}
             required
+            minLength={8}
+            maxLength={64}
           />
           <button
             type="submit"
