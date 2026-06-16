@@ -63,7 +63,7 @@ public class AuthController {
     @PostMapping("/2fa/disable")
     public ResponseEntity<Map<String, String>> disable2fa(
             @AuthenticationPrincipal String email,
-            @Valid @RequestBody TotpCodeRequest request) {
+            @Valid @RequestBody TotpCodeRequest request) throws Exception {
         authService.disable2fa(email, request.getCode());
         return ResponseEntity.ok(Map.of("message", "2FA has been disabled successfully."));
     }

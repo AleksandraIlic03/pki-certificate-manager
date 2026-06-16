@@ -30,6 +30,7 @@ public class AuthService {
     private final TotpService totpService;
     private final AuditLogService auditLogService;
     private final ActiveSessionService activeSessionService;
+    private final AesEncryptionService aesEncryptionService;
 
     @Value("${app.activation-token.expiry-hours:24}")
     private int tokenExpiryHours;
@@ -136,7 +137,11 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         String secret = totpService.generateSecret();
-        user.setTotpSecret(secret);
+        try {
+            user.setTotpSecret(aesEncryptionService.encrypt(secret));
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to encrypt TOTP secret", e);
+        }
         userRepository.save(user);
 
         String qrCodeUrl = totpService.getQrCodeUrl(email, secret);
@@ -153,7 +158,13 @@ public class AuthService {
             throw new IllegalArgumentException("2FA setup has not been initiated. Call /setup first.");
         }
 
-        if (!totpService.verifyCode(user.getTotpSecret(), code)) {
+        String decryptedSecret;
+        try {
+            decryptedSecret = aesEncryptionService.decrypt(user.getTotpSecret());
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to decrypt TOTP secret", e);
+        }
+        if (!totpService.verifyCode(decryptedSecret, code)) {
             throw new IllegalArgumentException("Invalid TOTP code.");
         }
 
@@ -176,7 +187,13 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        if (!totpService.verifyCode(user.getTotpSecret(), request.getCode())) {
+        String decryptedTotpSecret;
+        try {
+            decryptedTotpSecret = aesEncryptionService.decrypt(user.getTotpSecret());
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to decrypt TOTP secret", e);
+        }
+        if (!totpService.verifyCode(decryptedTotpSecret, request.getCode())) {
             auditLogService.log2faLoginFailure(email, "Invalid TOTP code");
             throw new IllegalArgumentException("Invalid TOTP code.");
         }
@@ -189,7 +206,7 @@ public class AuthService {
 
     // Deaktivira 2FA nakon verifikacije koda
     @Transactional
-    public void disable2fa(String email, String code) {
+    public void disable2fa(String email, String code) throws Exception {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -197,7 +214,7 @@ public class AuthService {
             throw new IllegalArgumentException("2FA is not enabled for this account.");
         }
 
-        if (!totpService.verifyCode(user.getTotpSecret(), code)) {
+        if (!totpService.verifyCode(aesEncryptionService.decrypt(user.getTotpSecret()), code)) {
             throw new IllegalArgumentException("Invalid TOTP code.");
         }
 
