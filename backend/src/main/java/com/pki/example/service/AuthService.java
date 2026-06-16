@@ -126,7 +126,7 @@ public class AuthService {
         auditLogService.logLoginSuccess(user.getEmail());
         String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
         activeSessionService.createSession(jwtService.extractJti(token), email, ipAddress, userAgent);
-        return new LoginResponse(token, user.getEmail(), user.getRole().name());
+        return new LoginResponse(token, user.getEmail(), user.getRole().name(), user.isMustChangePassword());
     }
 
     // Generiše novi TOTP secret i čuva ga u bazi (bez aktivacije)
@@ -205,6 +205,25 @@ public class AuthService {
         user.setTotpSecret(null);
         userRepository.save(user);
         auditLogService.log2faSetup(email, "DISABLED");
+    }
+
+    @Transactional
+    public void changeFirstPassword(String email, String newPassword) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Korisnik nije pronađen."));
+
+        if (!user.isMustChangePassword()) {
+            throw new IllegalArgumentException("Promena lozinke nije potrebna.");
+        }
+
+        if (newPassword == null || newPassword.length() < 8 || newPassword.length() > 64) {
+            throw new IllegalArgumentException("Lozinka mora biti između 8 i 64 karaktera.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+        auditLogService.logPasswordResetComplete(email);
     }
 
     // Vraća status 2FA za trenutnog korisnika

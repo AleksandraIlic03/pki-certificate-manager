@@ -140,9 +140,7 @@ public class CsrService {
                 .findBySerialNumber(csrRequest.getSelectedCaSerialNumber())
                 .orElseThrow(() -> new IllegalArgumentException("CA certificate not found"));
 
-        if (ca.isRevoked()) {
-            throw new IllegalArgumentException("Selected CA is revoked");
-        }
+        checkChainNotRevoked(ca);
         if (ca.getValidTo().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Selected CA has expired");
         }
@@ -220,6 +218,18 @@ public class CsrService {
         csrRequest.setStatus(CsrStatus.REJECTED);
         csrRequestRepository.save(csrRequest);
         return toDto(csrRequest);
+    }
+
+    private void checkChainNotRevoked(CertificateRecord cert) {
+        CertificateRecord current = cert;
+        while (current != null) {
+            if (current.isRevoked()) {
+                throw new IllegalArgumentException(
+                        "Certificate in chain is revoked: CN=" + current.getCommonName()
+                        + ", serial=" + current.getSerialNumber());
+            }
+            current = current.getIssuer();
+        }
     }
 
     private boolean isInCaChain(String caSerialNumber, Long caUserId) {

@@ -243,6 +243,7 @@ export default function IssueCertificate() {
     if (step === 1) {
       if (!form.commonName.trim()) return 'Common Name (CN) je obavezan.';
       if (cnRegexError) return cnRegexError;
+      if (form.country && form.country.length !== 2) return 'Country mora biti tačno 2 slova (ISO kod, npr. RS, US, DE).';
     }
     if (step === 2) {
       if (!form.validFrom) return 'Datum početka je obavezan.';

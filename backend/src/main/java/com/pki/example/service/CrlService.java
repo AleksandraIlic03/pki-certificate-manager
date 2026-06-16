@@ -4,6 +4,8 @@ import com.pki.example.model.CertificateRecord;
 import com.pki.example.repository.CertificateRecordRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bouncycastle.asn1.x509.CRLNumber;
+import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.cert.X509CRLHolder;
 import org.bouncycastle.cert.X509v2CRLBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509v2CRLBuilder;
@@ -39,6 +41,9 @@ public class CrlService {
         if (issuerRecord.getKeystorePath() == null || issuerRecord.getKeystorePath().isBlank()) {
             throw new IllegalArgumentException("Serial " + issuerSerialNumber + " is not a CA certificate — use the issuer's serial number");
         }
+        if (issuerRecord.isRevoked()) {
+            throw new IllegalArgumentException("Cannot generate CRL: issuer certificate is revoked");
+        }
 
         PrivateKey issuerPrivKey = keyStoreService.getPrivateKey(issuerRecord);
         X509Certificate issuerCert = keyStoreService.getCertificate(issuerRecord);
@@ -49,6 +54,7 @@ public class CrlService {
         X509v2CRLBuilder crlBuilder = new JcaX509v2CRLBuilder(
                 issuerCert.getSubjectX500Principal(), now);
         crlBuilder.setNextUpdate(nextUpdate);
+        crlBuilder.addExtension(Extension.cRLNumber, false, new CRLNumber(BigInteger.valueOf(System.currentTimeMillis() / 1000)));
 
         List<CertificateRecord> revoked = certRepo.findRevokedByIssuerId(issuerRecord.getId());
         log.info("CRL for issuer serial={} id={}: {} revoked cert(s)", issuerSerialNumber, issuerRecord.getId(), revoked.size());

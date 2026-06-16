@@ -181,8 +181,14 @@ public class CertificateIssuanceService {
     }
 
     private void validateIssuer(CertificateRecord issuerRecord, Date requestedEndDate) throws Exception {
-        if (issuerRecord.isRevoked()) {
-            throw new IllegalArgumentException("Issuer certificate is revoked");
+        CertificateRecord current = issuerRecord;
+        while (current != null) {
+            if (current.isRevoked()) {
+                throw new IllegalArgumentException(
+                        "Certificate in chain is revoked: CN=" + current.getCommonName()
+                        + ", serial=" + current.getSerialNumber());
+            }
+            current = current.getIssuer();
         }
         LocalDateTime now = LocalDateTime.now();
         if (issuerRecord.getValidTo().isBefore(now)) {

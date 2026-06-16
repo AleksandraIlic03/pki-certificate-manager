@@ -76,6 +76,15 @@ public class AuthController {
     }
 
     
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, String>> changeFirstPassword(
+            @AuthenticationPrincipal String email,
+            @RequestBody Map<String, String> body) {
+        String newPassword = body.get("newPassword");
+        authService.changeFirstPassword(email, newPassword);
+        return ResponseEntity.ok(Map.of("message", "Lozinka uspešno promenjena."));
+    }
+
     @GetMapping("/keycloak/me")
     public ResponseEntity<Map<String, String>> keycloakMe(@AuthenticationPrincipal String email) {
         return ResponseEntity.ok(Map.of(

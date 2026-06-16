@@ -81,10 +81,7 @@ public class CertificateController {
             if (user.getRole() == Role.ADMIN) {
                 visible = allCa;
             } else if (user.getRole() == Role.USER) {
-                String userOrg = user.getOrganization();
-                visible = allCa.stream()
-                        .filter(r -> userOrg != null && userOrg.equalsIgnoreCase(r.getOrganization()))
-                        .collect(Collectors.toList());
+                visible = allCa;
             } else {
                 Set<Long> chainIds = getChainIds(user.getId());
                 visible = allCa.stream()

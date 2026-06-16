@@ -67,17 +67,48 @@ export default function PasswordManager() {
   const [loading, setLoading] = useState(false);
   const privateKeyRefs = useRef({});
 
-  const [shareModal, setShareModal] = useState(null); 
+  const [shareModal, setShareModal] = useState(null);
   const [shareEmail, setShareEmail] = useState('');
   const [sharePrivKeyFile, setSharePrivKeyFile] = useState(null);
   const [shareLoading, setShareLoading] = useState(false);
   const [shareError, setShareError] = useState('');
+
+  const [regKeyFile, setRegKeyFile] = useState(null);
+  const [regKeyLoading, setRegKeyLoading] = useState(false);
+  const [regKeySuccess, setRegKeySuccess] = useState('');
+  const [regKeyError, setRegKeyError] = useState('');
 
   useEffect(() => {
     if (!token) { navigate('/'); return; }
     fetchEntries();
     fetchSharedWithMe();
   }, []);
+
+  async function handleRegisterPublicKey(e) {
+    e.preventDefault();
+    setRegKeyError(''); setRegKeySuccess('');
+    if (!regKeyFile) { setRegKeyError('Učitaj public key fajl.'); return; }
+    setRegKeyLoading(true);
+    try {
+      const publicKeyPem = await regKeyFile.text();
+      const res = await fetch(`${BASE_URL}/api/password-manager/register-public-key`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ publicKeyPem }),
+      });
+      if (res.ok) {
+        setRegKeySuccess('Javni ključ uspešno registrovan!');
+        setRegKeyFile(null);
+        document.getElementById('reg-key-input').value = '';
+      } else {
+        const d = await res.json();
+        setRegKeyError(d.error || 'Greška pri registraciji.');
+      }
+    } catch (err) {
+      setRegKeyError('Greška: ' + err.message);
+    }
+    setRegKeyLoading(false);
+  }
 
   async function fetchEntries() {
     try {
@@ -290,6 +321,27 @@ export default function PasswordManager() {
             <button style={loading ? s.btnDisabled : s.btn} type="submit" disabled={loading}>
               {loading ? 'Encrypting...' : 'Encrypt & Save'}
             </button>
+          </form>
+        </div>
+
+        {/* Registracija javnog ključa */}
+        <div style={s.card}>
+          <h3 style={s.cardTitle}>Register Public Key</h3>
+          <p style={s.hint}>Register your public key so other users can share passwords with you.</p>
+          <form onSubmit={handleRegisterPublicKey}>
+            <div style={s.fileRow}>
+              <label style={s.fileLabel}>
+                Public Key (.pem):
+                <input id="reg-key-input" type="file" accept=".pem,.pub,.key"
+                  style={s.fileInput} onChange={e => setRegKeyFile(e.target.files[0] || null)} />
+              </label>
+              {regKeyFile && <span style={s.fileName}>{regKeyFile.name}</span>}
+            </div>
+            <button style={regKeyLoading ? s.btnDisabled : s.btn} type="submit" disabled={regKeyLoading}>
+              {regKeyLoading ? 'Registering...' : 'Register Public Key'}
+            </button>
+            {regKeySuccess && <p style={{ color: '#69ff69', marginTop: 8 }}>Public key registered successfully!</p>}
+            {regKeyError && <p style={{ color: '#ff6b6b', marginTop: 8 }}>{regKeyError}</p>}
           </form>
         </div>
 
