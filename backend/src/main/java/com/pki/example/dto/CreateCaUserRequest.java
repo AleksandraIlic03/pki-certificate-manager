@@ -5,7 +5,6 @@ import lombok.Setter;
 
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
 
 @Getter
 @Setter
@@ -14,10 +13,6 @@ public class CreateCaUserRequest {
     @NotBlank(message = "Email je obavezan")
     @Email(message = "Email nije validan")
     private String email;
-
-    @NotBlank(message = "Lozinka je obavezna")
-    @Size(min = 8, max = 64, message = "Lozinka mora biti između 8 i 64 karaktera")
-    private String password;
 
     @NotBlank(message = "Ime je obavezno")
     private String firstName;

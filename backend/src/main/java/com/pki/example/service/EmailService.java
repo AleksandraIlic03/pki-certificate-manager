@@ -60,6 +60,23 @@ public class EmailService {
     }
 
     @Async
+    public void sendCaUserWelcomeEmail(String toEmail, String tempPassword) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("Dobrodošli u PKI sistem — CA nalog");
+        message.setText(
+                "Pozdrav,\n\n" +
+                        "Administrator je kreirao CA nalog za Vas u PKI sistemu.\n\n" +
+                        "Vaši podaci za pristup:\n" +
+                        "  Email: " + toEmail + "\n" +
+                        "  Privremena lozinka: " + tempPassword + "\n\n" +
+                        "Pri prvoj prijavi bićete obavezni da promenite lozinku.\n\n" +
+                        "Srdačan pozdrav,\nPKI tim"
+        );
+        mailSender.send(message);
+    }
+
+    @Async
     public void sendCertificateEmail(String toEmail, String commonName,
                                      byte[] pkcs12Bytes, String pkcs12Password) {
         try {

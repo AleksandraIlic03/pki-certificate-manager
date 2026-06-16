@@ -55,4 +55,8 @@ public class User {
     @Column(columnDefinition = "boolean DEFAULT false")
     @Builder.Default
     private boolean totpEnabled = false;
+
+    @Column(columnDefinition = "boolean DEFAULT false")
+    @Builder.Default
+    private boolean mustChangePassword = false;
 }

@@ -108,43 +108,47 @@ export default function LoginSuccess() {
           flexWrap: 'wrap',
           justifyContent: 'center'
         }}>
-          <button
-            onClick={() => navigate('/password-manager')}
-            style={{
-              padding: '10px 16px',
-              fontSize: '14px',
-              cursor: 'pointer',
-              background: '#fff',
-              color: '#333',
-              border: 'none',
-              borderRadius: '40px',
-              fontWeight: '700',
-              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
-              flex: '1',
-              minWidth: '140px'
-            }}
-          >
-            Manager lozinki
-          </button>
+          {userRole === 'USER' && (
+            <button
+              onClick={() => navigate('/password-manager')}
+              style={{
+                padding: '10px 16px',
+                fontSize: '14px',
+                cursor: 'pointer',
+                background: '#fff',
+                color: '#333',
+                border: 'none',
+                borderRadius: '40px',
+                fontWeight: '700',
+                boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+                flex: '1',
+                minWidth: '140px'
+              }}
+            >
+              Manager lozinki
+            </button>
+          )}
 
-          <button
-            onClick={() => navigate('/csr-upload')}
-            style={{
-              padding: '10px 16px',
-              fontSize: '14px',
-              cursor: 'pointer',
-              background: '#fff',
-              color: '#333',
-              border: 'none',
-              borderRadius: '40px',
-              fontWeight: '700',
-              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
-              flex: '1',
-              minWidth: '110px'
-            }}
-          >
-            CSR Upload
-          </button>
+          {userRole === 'USER' && (
+            <button
+              onClick={() => navigate('/csr-upload')}
+              style={{
+                padding: '10px 16px',
+                fontSize: '14px',
+                cursor: 'pointer',
+                background: '#fff',
+                color: '#333',
+                border: 'none',
+                borderRadius: '40px',
+                fontWeight: '700',
+                boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+                flex: '1',
+                minWidth: '110px'
+              }}
+            >
+              CSR Upload
+            </button>
+          )}
         </div>
 
         {userRole === 'CA_USER' && (

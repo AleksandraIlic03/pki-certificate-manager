@@ -127,13 +127,16 @@ const LoginRegister = () => {
                     setLoginData({ email: '', password: '' });
                     setLoginCaptchaToken(null);
                 } else {
-                    // Login bez 2FA â€” preusmeri na setup stranicu
                     localStorage.setItem('authToken', data.token);
                     localStorage.setItem('userEmail', data.email);
                     localStorage.setItem('userRole', data.role);
                     setLoginData({ email: '', password: '' });
                     setLoginCaptchaToken(null);
-                    navigate('/2fa-setup');
+                    if (data.mustChangePassword) {
+                        navigate('/change-password');
+                    } else {
+                        navigate('/2fa-setup');
+                    }
                 }
             } else {
                 setLoginMessage(data.message || data.error || 'Error during login. Please try again.');
