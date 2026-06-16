@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const API = 'https://localhost:8443';
+import { apiFetch } from '../utils/apiFetch';
 
 export default function ActiveSessions() {
   const navigate = useNavigate();
@@ -18,9 +17,7 @@ export default function ActiveSessions() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`${API}/api/auth/sessions`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` },
-      });
+      const res = await apiFetch('/api/auth/sessions');
       if (!res.ok) throw new Error('Failed to load sessions');
       setSessions(await res.json());
     } catch (e) {
@@ -33,10 +30,7 @@ export default function ActiveSessions() {
   async function revokeSession(jti, isCurrent) {
     setRevoking(jti);
     try {
-      const res = await fetch(`${API}/api/auth/sessions/${jti}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${localStorage.getItem('authToken')}` },
-      });
+      const res = await apiFetch(`/api/auth/sessions/${jti}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to revoke session');
 
       if (isCurrent) {
@@ -111,12 +105,10 @@ export default function ActiveSessions() {
           Uređaji i pregledači na kojima ste trenutno prijavljeni.
         </p>
 
-        {error && (
-          <p style={{ color: '#ff6b6b', fontSize: '13px', marginBottom: '16px' }}>{error}</p>
-        )}
-
         {loading ? (
           <p style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'center' }}>Učitavanje...</p>
+        ) : error ? (
+          <p style={{ color: '#ff6b6b', fontSize: '13px' }}>{error}</p>
         ) : sessions.length === 0 ? (
           <p style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'center' }}>Nema aktivnih sesija.</p>
         ) : (
@@ -148,15 +140,16 @@ export default function ActiveSessions() {
                 onClick={() => revokeSession(session.jti, session.currentSession)}
                 disabled={revoking === session.jti}
                 style={{
-                  background: session.currentSession ? 'rgba(255,100,100,0.2)' : 'rgba(255,255,255,0.1)',
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  color: '#fff',
-                  borderRadius: '6px',
-                  padding: '7px 14px',
+                  background: 'transparent',
+                  border: '1px solid #ff6b6b',
+                  color: '#ff6b6b',
+                  borderRadius: '40px',
+                  padding: '6px 12px',
                   fontSize: '12px',
+                  fontWeight: '700',
                   cursor: revoking === session.jti ? 'not-allowed' : 'pointer',
                   whiteSpace: 'nowrap',
-                  opacity: revoking === session.jti ? 0.6 : 1,
+                  opacity: revoking === session.jti ? 0.5 : 1,
                 }}
               >
                 {revoking === session.jti ? 'Opozivanje...' : 'Opozovi'}

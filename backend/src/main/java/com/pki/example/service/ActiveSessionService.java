@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Service
@@ -21,6 +24,12 @@ public class ActiveSessionService {
 
     private final ActiveSessionRepository activeSessionRepository;
     private final UserRepository userRepository;
+
+    // In-memory skup eksplicitno opozvanih JTI-jeva.
+    // Rešava konflikt između "nikad nije bio u bazi" (stari token → propusti) i
+    // "bio je u bazi ali opozvan" (odbij). Red se odmah briše iz DB, a JTI ostaje
+    // u ovom setu dok token ne istekne.
+    private final Set<String> revokedJtis = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     @Value("${app.jwt.expiration-ms}")
     private long jwtExpirationMs;
@@ -70,14 +79,15 @@ public class ActiveSessionService {
             throw new SecurityException("Cannot revoke another user's session");
         }
 
+        revokedJtis.add(jti);
         activeSessionRepository.deleteById(jti);
     }
 
-    @Transactional(readOnly = true)
     public boolean isSessionValid(String jti) {
+        if (revokedJtis.contains(jti)) return false;
         return activeSessionRepository.findById(jti)
                 .map(s -> s.getExpiresAt().isAfter(LocalDateTime.now()))
-                .orElse(false);
+                .orElse(true); // nije u bazi = star/netrackovan token, propusti
     }
 
     @Transactional
@@ -91,7 +101,7 @@ public class ActiveSessionService {
     @Scheduled(fixedRate = 3600000)
     @Transactional
     public void cleanExpiredSessions() {
-        activeSessionRepository.deleteExpired(LocalDateTime.now());
+        activeSessionRepository.deleteByExpiresAtBefore(LocalDateTime.now());
     }
 
     private String parseDeviceInfo(String userAgent) {
