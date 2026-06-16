@@ -166,12 +166,18 @@ export default function AdminDashboard() {
           <button onClick={() => navigate('/certificates')} style={btnStyle}>Sertifikati</button>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', marginBottom: '25px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
           <button onClick={() => navigate('/issue-certificate')} style={{ ...btnStyle, minWidth: '140px' }}>
             Izdaj sertifikat
           </button>
           <button onClick={() => navigate('/csr-management')} style={{ ...btnStyle, minWidth: '110px' }}>
             CSR Zahtevi
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '25px', flexWrap: 'wrap' }}>
+          <button onClick={() => navigate('/active-sessions')} style={{ ...btnStyle, minWidth: '140px' }}>
+            Aktivne sesije
           </button>
         </div>
 

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.security.Key;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -26,15 +27,20 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    // generise JWT token sa emailom i rolom korisnika
+    // generise JWT token sa emailom, rolom i jedinstvenim jti identifikatorom sesije
     public String generateToken(String email, String role) {
         return Jwts.builder()
                 .setSubject(email)
+                .setId(UUID.randomUUID().toString())
                 .claim("role", role)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    public String extractJti(String token) {
+        return extractClaims(token).getId();
     }
 
     // generise kratkotrajan token (5 min) koji signalizira da korisnik mora da unese TOTP kod

@@ -151,6 +151,33 @@ export default function LoginSuccess() {
           )}
         </div>
 
+        <div style={{
+          display: 'flex',
+          gap: '10px',
+          marginBottom: '25px',
+          flexWrap: 'wrap',
+          justifyContent: 'center'
+        }}>
+          <button
+            onClick={() => navigate('/active-sessions')}
+            style={{
+              padding: '10px 16px',
+              fontSize: '14px',
+              cursor: 'pointer',
+              background: '#fff',
+              color: '#333',
+              border: 'none',
+              borderRadius: '40px',
+              fontWeight: '700',
+              boxShadow: '0 0 10px rgba(0, 0, 0, 0.1)',
+              flex: '1',
+              minWidth: '140px'
+            }}
+          >
+            Aktivne sesije
+          </button>
+        </div>
+
         {userRole === 'CA_USER' && (
           <div style={{
             display: 'flex',

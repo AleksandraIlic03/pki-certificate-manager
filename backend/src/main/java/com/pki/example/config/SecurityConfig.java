@@ -1,5 +1,6 @@
 package com.pki.example.config;
 
+import com.pki.example.service.ActiveSessionService;
 import com.pki.example.service.AuditLogService;
 import com.pki.example.service.JwtService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class SecurityConfig {
 
     private final JwtService jwtService;
     private final AuditLogService auditLogService;
+    private final ActiveSessionService activeSessionService;
 
     @Value("${keycloak.jwks-uri}")
     private String keycloakJwksUri;
@@ -156,6 +158,17 @@ public class SecurityConfig {
                     auditLogService.logInvalidToken(clientIp(request), request.getRequestURI());
                     chain.doFilter(request, response);
                     return;
+                }
+
+                String jti = jwtService.extractJti(token);
+                if (jti != null && !activeSessionService.isSessionValid(jti)) {
+                    auditLogService.logInvalidToken(clientIp(request), request.getRequestURI());
+                    chain.doFilter(request, response);
+                    return;
+                }
+
+                if (jti != null) {
+                    activeSessionService.touchSession(jti);
                 }
 
                 String email = jwtService.extractEmail(token);
